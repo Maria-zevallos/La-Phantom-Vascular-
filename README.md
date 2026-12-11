@@ -19,3 +19,7 @@ Permite evaluar si el contacto con las paredes dificulta el desplazamiento o el 
 
 -Temperatura:
 Permite seleccionar valores adecuados de las propiedades del agua para realizar los cálculos hidrodinámicos y mantener condiciones experimentales comparables.
+
+Para el campo magnetico de las bobinas de Helmholtz fórmula se obtiene a partir de la ley de Biot-Savart, que permite calcular el campo magnético producido por una corriente eléctrica. En nuestro proyecto, las bobinas externas tienen la función de generar un campo magnético que interactúe con el momento magnético de la microbobina ubicada en el extremo del catéter.
+
+
