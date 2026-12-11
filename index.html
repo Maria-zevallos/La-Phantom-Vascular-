@@ -1,1 +1,2467 @@
+<!DOCTYPE html>
+<html lang="es">
 
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="Simulador de actuación magnética de un catéter
+          flexible en un phantom vascular. Facultad de Ciencias
+          Físicas, Universidad Nacional Mayor de San Marcos.">
+
+    <meta name="theme-color" content="#193e3a">
+
+    <title>Phantom Vascular | UNMSM</title>
+
+    <!-- Tipografías -->
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+          rel="stylesheet">
+
+    <!-- Iconos -->
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <!-- Hoja de estilos -->
+
+    <link rel="stylesheet" href="./css/style.css">
+
+    <!-- Biblioteca de gráficas -->
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+
+</head>
+
+
+<body>
+
+    <!-- ==================================================
+         ENCABEZADO PRINCIPAL
+    =================================================== -->
+
+    <header class="app-header">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+
+                <i class="fa-solid fa-wave-square"></i>
+
+            </div>
+
+            <div class="brand-text">
+
+                <span class="institution">
+                    UNMSM · Facultad de Ciencias Físicas
+                </span>
+
+                <h1>Phantom Vascular</h1>
+
+                <p>
+                    Simulación de actuación magnética
+                    endovascular
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="header-actions">
+
+            <span class="version-badge" id="appVersion">
+                v1.0.0
+            </span>
+
+            <a class="header-link"
+               href="https://github.com/Maria-zevallos/La-Phantom-Vascular-"
+               target="_blank"
+               rel="noopener noreferrer">
+
+                <i class="fa-brands fa-github"></i>
+
+                Repositorio
+
+            </a>
+
+        </div>
+
+    </header>
+
+
+    <!-- ==================================================
+         BARRA DE ESTADO
+    =================================================== -->
+
+    <div class="status-bar">
+
+        <div class="status-content">
+
+            <span class="status-dot"></span>
+
+            <span id="simulationStatus"
+                  role="status"
+                  aria-live="polite"
+                  data-status="info">
+
+                Inicializando simulador...
+
+            </span>
+
+        </div>
+
+        <div class="status-information">
+
+            <span id="pendingChanges" hidden>
+
+                <i class="fa-solid fa-circle-exclamation"></i>
+
+                Cambios pendientes
+
+            </span>
+
+            <span id="simulationLoading" hidden>
+
+                <i class="fa-solid fa-spinner fa-spin"></i>
+
+                Calculando...
+
+            </span>
+
+            <span>
+
+                Tiempo de cálculo:
+
+                <strong id="calculationTime">—</strong>
+
+            </span>
+
+        </div>
+
+    </div>
+
+
+    <!-- ==================================================
+         CONTENEDOR GENERAL
+    =================================================== -->
+
+    <main class="app-container">
+
+
+        <!-- ==============================================
+             INDICADORES FÍSICOS PRINCIPALES
+        =============================================== -->
+
+        <section class="metrics-grid"
+                 aria-label="Resultados físicos principales">
+
+            <article class="metric-card metric-green">
+
+                <div class="metric-icon">
+
+                    <i class="fa-solid fa-magnet"></i>
+
+                </div>
+
+                <span class="metric-label">
+                    Campo magnético de referencia
+                </span>
+
+                <strong class="metric-value"
+                        id="resultField"
+                        data-result>—</strong>
+
+                <span class="metric-description">
+                    Campo efectivo de Helmholtz
+                </span>
+
+            </article>
+
+
+            <article class="metric-card metric-purple">
+
+                <div class="metric-icon">
+
+                    <i class="fa-solid fa-arrows-rotate"></i>
+
+                </div>
+
+                <span class="metric-label">
+                    Torque máximo de referencia
+                </span>
+
+                <strong class="metric-value"
+                        id="resultMaximumTorque"
+                        data-result>—</strong>
+
+                <span class="metric-description">
+                    Capacidad de actuación magnética
+                </span>
+
+            </article>
+
+
+            <article class="metric-card metric-blue">
+
+                <div class="metric-icon">
+
+                    <i class="fa-solid fa-compass-drafting"></i>
+
+                </div>
+
+                <span class="metric-label">
+                    Deflexión angular
+                </span>
+
+                <strong class="metric-value"
+                        id="resultAngle"
+                        data-result>—</strong>
+
+                <span class="metric-description">
+                    Equilibrio DC o estado final AC
+                </span>
+
+            </article>
+
+
+            <article class="metric-card metric-green">
+
+                <div class="metric-icon">
+
+                    <i class="fa-solid fa-droplet"></i>
+
+                </div>
+
+                <span class="metric-label">
+                    Caudal volumétrico
+                </span>
+
+                <strong class="metric-value"
+                        id="resultFlowRate"
+                        data-result>—</strong>
+
+                <span class="metric-description">
+                    Circuito hidráulico
+                </span>
+
+            </article>
+
+
+            <article class="metric-card metric-purple">
+
+                <div class="metric-icon">
+
+                    <i class="fa-solid fa-bolt"></i>
+
+                </div>
+
+                <span class="metric-label">
+                    Corriente de referencia
+                </span>
+
+                <strong class="metric-value"
+                        id="resultCurrent"
+                        data-result>—</strong>
+
+                <span class="metric-description">
+                    Alimentación electromagnética
+                </span>
+
+            </article>
+
+
+            <article class="metric-card metric-blue">
+
+                <div class="metric-icon">
+
+                    <i class="fa-solid fa-water"></i>
+
+                </div>
+
+                <span class="metric-label">
+                    Número de Reynolds
+                </span>
+
+                <strong class="metric-value"
+                        id="resultReynolds"
+                        data-result>—</strong>
+
+                <span class="metric-description"
+                      id="resultFlowRegime"
+                      data-result>—</span>
+
+            </article>
+
+        </section>
+
+
+        <!-- ==============================================
+             ESPACIO PRINCIPAL DE TRABAJO
+        =============================================== -->
+
+        <div class="workspace">
+
+
+            <!-- ==========================================
+                 PANEL LATERAL DE CONTROLES
+            =========================================== -->
+
+            <aside class="control-panel panel">
+
+                <div class="panel-heading">
+
+                    <div>
+
+                        <span class="eyebrow">
+                            CONFIGURACIÓN
+                        </span>
+
+                        <h2>
+
+                            <i class="fa-solid fa-sliders"></i>
+
+                            Parámetros físicos
+
+                        </h2>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Configuraciones predefinidas -->
+
+                <div class="preset-container">
+
+                    <label for="presetSelect">
+                        Configuración predefinida
+                    </label>
+
+                    <select id="presetSelect">
+
+                        <option value="">
+                            Personalizada
+                        </option>
+
+                        <option value="experimental">
+                            Prototipo experimental
+                        </option>
+
+                        <option value="optimized">
+                            Configuración de 150 vueltas
+                        </option>
+
+                        <option value="bifurcation">
+                            Phantom bifurcado
+                        </option>
+
+                        <option value="alternating">
+                            Corriente alterna de 60 Hz
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- ======================================
+                     GEOMETRÍA VASCULAR
+                ======================================= -->
+
+                <details class="control-section" open>
+
+                    <summary>
+
+                        <i class="fa-solid fa-code-branch"></i>
+
+                        Geometría vascular
+
+                    </summary>
+
+                    <div class="control-content">
+
+                        <div class="segmented-buttons">
+
+                            <button type="button"
+                                    data-vessel-type="straight"
+                                    class="active">
+
+                                <i class="fa-solid fa-grip-lines-vertical"></i>
+
+                                Recto
+
+                            </button>
+
+                            <button type="button"
+                                    data-vessel-type="bifurcation">
+
+                                <i class="fa-solid fa-code-branch"></i>
+
+                                Bifurcado
+
+                            </button>
+
+                        </div>
+
+                        <label class="switch-row">
+
+                            <span>Activar bifurcación</span>
+
+                            <input type="checkbox"
+                                   id="enableBifurcation">
+
+                            <span class="switch"></span>
+
+                        </label>
+
+                        <div data-controls="geometryMain"></div>
+
+                        <div data-bifurcation-only hidden>
+
+                            <div data-controls="geometryBranch"></div>
+
+                        </div>
+
+                    </div>
+
+                </details>
+
+
+                <!-- ======================================
+                     SISTEMA ELECTROMAGNÉTICO
+                ======================================= -->
+
+                <details class="control-section" open>
+
+                    <summary>
+
+                        <i class="fa-solid fa-magnet"></i>
+
+                        Sistema electromagnético
+
+                    </summary>
+
+                    <div class="control-content">
+
+                        <label for="currentMode">
+                            Tipo de corriente
+                        </label>
+
+                        <select id="currentMode">
+
+                            <option value="DC">
+                                Corriente continua (DC)
+                            </option>
+
+                            <option value="AC">
+                                Corriente alterna (AC)
+                            </option>
+
+                        </select>
+
+                        <div data-controls="electromagnetic"></div>
+
+                        <div data-ac-only hidden>
+
+                            <div data-controls="alternating"></div>
+
+                        </div>
+
+                        <label class="checkbox-row">
+
+                            <input type="checkbox"
+                                   id="compareAC">
+
+                            Comparar también con AC
+
+                        </label>
+
+                        <p class="control-note">
+
+                            La corriente es el parámetro
+                            independiente. El voltaje es
+                            una referencia de alimentación.
+
+                        </p>
+
+                    </div>
+
+                </details>
+
+
+                <!-- ======================================
+                     MICROBOBINA DISTAL
+                ======================================= -->
+
+                <details class="control-section" open>
+
+                    <summary>
+
+                        <i class="fa-solid fa-ring"></i>
+
+                        Microbobina distal
+
+                    </summary>
+
+                    <div class="control-content">
+
+                        <div data-controls="microcoil"></div>
+
+                    </div>
+
+                </details>
+
+
+                <!-- ======================================
+                     PROPIEDADES MECÁNICAS
+                ======================================= -->
+
+                <details class="control-section">
+
+                    <summary>
+
+                        <i class="fa-solid fa-ruler-combined"></i>
+
+                        Propiedades del catéter
+
+                    </summary>
+
+                    <div class="control-content">
+
+                        <div data-controls="mechanical"></div>
+
+                    </div>
+
+                </details>
+
+
+                <!-- ======================================
+                     SISTEMA HIDRÁULICO
+                ======================================= -->
+
+                <details class="control-section">
+
+                    <summary>
+
+                        <i class="fa-solid fa-water"></i>
+
+                        Sistema hidráulico
+
+                    </summary>
+
+                    <div class="control-content">
+
+                        <div data-controls="hydraulic"></div>
+
+                    </div>
+
+                </details>
+
+
+                <!-- ======================================
+                     PÉRDIDAS Y CONTACTO
+                ======================================= -->
+
+                <details class="control-section">
+
+                    <summary>
+
+                        <i class="fa-solid fa-temperature-half"></i>
+
+                        Pérdidas y contacto
+
+                    </summary>
+
+                    <div class="control-content">
+
+                        <label class="checkbox-row">
+
+                            <input type="checkbox"
+                                   data-param-boolean="enableWallContact"
+                                   checked>
+
+                            Contacto con paredes vasculares
+
+                        </label>
+
+                        <div data-controls="losses"></div>
+
+                    </div>
+
+                </details>
+
+
+                <!-- ======================================
+                     CONFIGURACIÓN NUMÉRICA
+                ======================================= -->
+
+                <details class="control-section">
+
+                    <summary>
+
+                        <i class="fa-solid fa-calculator"></i>
+
+                        Configuración numérica
+
+                    </summary>
+
+                    <div class="control-content">
+
+                        <div data-controls="numerical"></div>
+
+                        <p class="control-note">
+
+                            Integración temporal mediante
+                            Runge-Kutta de cuarto orden.
+
+                        </p>
+
+                    </div>
+
+                </details>
+
+
+                <!-- ======================================
+                     VALIDACIÓN
+                ======================================= -->
+
+                <div id="validationMessages"
+                     class="validation-messages"
+                     aria-live="polite"
+                     hidden>
+
+                </div>
+
+
+                <!-- ======================================
+                     BOTONES DE EJECUCIÓN
+                ======================================= -->
+
+                <div class="control-actions">
+
+                    <button type="button"
+                            class="btn btn-primary"
+                            id="runSimulation">
+
+                        <i class="fa-solid fa-play"></i>
+
+                        Ejecutar simulación
+
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            id="resetParameters">
+
+                        <i class="fa-solid fa-rotate-left"></i>
+
+                        Restaurar parámetros
+
+                    </button>
+
+                </div>
+
+            </aside>
+
+
+            <!-- ==========================================
+                 ÁREA CENTRAL
+            =========================================== -->
+
+            <section class="main-content">
+
+
+                <!-- ======================================
+                     VISUALIZACIÓN DEL PHANTOM
+                ======================================= -->
+
+                <article class="panel visualization-panel"
+                         id="visualizationPanel">
+
+                    <div class="panel-heading">
+
+                        <div>
+
+                            <span class="eyebrow">
+                                MODELO COMPUTACIONAL
+                            </span>
+
+                            <h2>
+                                Visualización vascular
+                            </h2>
+
+                            <p>
+                                Catéter flexible y actuación
+                                electromagnética en el plano XY.
+                            </p>
+
+                        </div>
+
+                        <div class="toolbar">
+
+                            <button type="button"
+                                    class="icon-button"
+                                    id="zoomIn"
+                                    title="Acercar"
+                                    aria-label="Acercar">
+
+                                <i class="fa-solid fa-magnifying-glass-plus"></i>
+
+                            </button>
+
+                            <button type="button"
+                                    class="icon-button"
+                                    id="zoomOut"
+                                    title="Alejar"
+                                    aria-label="Alejar">
+
+                                <i class="fa-solid fa-magnifying-glass-minus"></i>
+
+                            </button>
+
+                            <button type="button"
+                                    class="icon-button"
+                                    id="resetZoom"
+                                    title="Restaurar zoom"
+                                    aria-label="Restaurar zoom">
+
+                                <i class="fa-solid fa-expand"></i>
+
+                            </button>
+
+                            <button type="button"
+                                    class="icon-button"
+                                    id="fullscreenSimulation"
+                                    title="Pantalla completa"
+                                    aria-label="Pantalla completa">
+
+                                <i class="fa-solid fa-maximize"></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Selección del modelo -->
+
+                    <div class="model-selector">
+
+                        <label for="displayModel">
+                            Modelo de visualización
+                        </label>
+
+                        <select id="displayModel">
+
+                            <option value="real">
+                                Modelo con pérdidas DC
+                            </option>
+
+                            <option value="ideal">
+                                Modelo ideal DC
+                            </option>
+
+                            <option value="ac">
+                                Corriente alterna AC
+                            </option>
+
+                        </select>
+
+                        <span class="model-badge"
+                              id="activeModelLabel">
+
+                            Modelo con pérdidas DC
+
+                        </span>
+
+                    </div>
+
+
+                    <!-- Canvas principal -->
+
+                    <div class="canvas-container">
+
+                        <canvas id="phantomCanvas"
+                                aria-label="Representación del phantom vascular">
+
+                            Tu navegador no admite Canvas.
+
+                        </canvas>
+
+                    </div>
+
+
+                    <!-- Leyenda de elementos físicos -->
+
+                    <div class="visual-legend">
+
+                        <span>
+
+                            <i class="legend-dot vessel-dot"></i>
+
+                            Vaso sanguíneo
+
+                        </span>
+
+                        <span>
+
+                            <i class="legend-dot catheter-dot"></i>
+
+                            Catéter
+
+                        </span>
+
+                        <span>
+
+                            <i class="legend-dot coil-dot"></i>
+
+                            Bobinas
+
+                        </span>
+
+                        <span>
+
+                            <i class="legend-dot field-dot"></i>
+
+                            Campo B
+
+                        </span>
+
+                        <span>
+
+                            <i class="legend-dot moment-dot"></i>
+
+                            Momento m
+
+                        </span>
+
+                        <span>
+
+                            <i class="legend-dot torque-dot"></i>
+
+                            Torque τ
+
+                        </span>
+
+                    </div>
+
+
+                    <!-- Capas visuales -->
+
+                    <details class="visual-options">
+
+                        <summary>
+
+                            <i class="fa-solid fa-layer-group"></i>
+
+                            Capas de visualización
+
+                        </summary>
+
+                        <div class="layers-grid">
+
+                            <label>
+
+                                <input type="checkbox"
+                                       data-visual="showGrid"
+                                       checked>
+
+                                Cuadrícula
+
+                            </label>
+
+                            <label>
+
+                                <input type="checkbox"
+                                       data-visual="showCoils"
+                                       checked>
+
+                                Bobinas
+
+                            </label>
+
+                            <label>
+
+                                <input type="checkbox"
+                                       data-visual="showField"
+                                       checked>
+
+                                Campo magnético
+
+                            </label>
+
+                            <label>
+
+                                <input type="checkbox"
+                                       data-visual="showMoment"
+                                       checked>
+
+                                Momento dipolar
+
+                            </label>
+
+                            <label>
+
+                                <input type="checkbox"
+                                       data-visual="showTorque"
+                                       checked>
+
+                                Torque magnético
+
+                            </label>
+
+                            <label>
+
+                                <input type="checkbox"
+                                       data-visual="showFlow"
+                                       checked>
+
+                                Flujo de agua
+
+                            </label>
+
+                            <label>
+
+                                <input type="checkbox"
+                                       data-visual="showScale"
+                                       checked>
+
+                                Escala
+
+                            </label>
+
+                            <label>
+
+                                <input type="checkbox"
+                                       data-visual="showContacts"
+                                       checked>
+
+                                Contactos
+
+                            </label>
+
+                        </div>
+
+                    </details>
+
+
+                    <!-- Controles de reproducción -->
+
+                    <div class="playback-panel">
+
+                        <div class="playback-buttons">
+
+                            <button type="button"
+                                    id="playSimulation"
+                                    class="btn btn-primary"
+                                    title="Reproducir"
+                                    aria-label="Reproducir">
+
+                                <i class="fa-solid fa-play"></i>
+
+                            </button>
+
+                            <button type="button"
+                                    id="pauseSimulation"
+                                    class="btn btn-secondary"
+                                    title="Pausar"
+                                    aria-label="Pausar">
+
+                                <i class="fa-solid fa-pause"></i>
+
+                            </button>
+
+                            <button type="button"
+                                    id="restartSimulation"
+                                    class="btn btn-secondary"
+                                    title="Reiniciar"
+                                    aria-label="Reiniciar">
+
+                                <i class="fa-solid fa-rotate-left"></i>
+
+                            </button>
+
+                        </div>
+
+                        <div class="timeline-container">
+
+                            <input type="range"
+                                   id="simulationTimeline"
+                                   min="0"
+                                   max="4"
+                                   step="0.001"
+                                   value="0"
+                                   aria-label="Tiempo de simulación">
+
+                            <span id="currentTime">
+                                0.000 s
+                            </span>
+
+                        </div>
+
+                        <select id="playbackSpeed"
+                                aria-label="Velocidad de reproducción">
+
+                            <option value="0.1">0.1×</option>
+
+                            <option value="0.25">0.25×</option>
+
+                            <option value="0.5">0.5×</option>
+
+                            <option value="1" selected>1×</option>
+
+                            <option value="2">2×</option>
+
+                            <option value="4">4×</option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- Resultados instantáneos -->
+
+                    <div class="live-results">
+
+                        <div>
+
+                            <span>Tiempo</span>
+
+                            <strong id="liveTime"
+                                    data-result>—</strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Corriente I(t)</span>
+
+                            <strong id="liveCurrent"
+                                    data-result>—</strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Campo B(t)</span>
+
+                            <strong id="liveField"
+                                    data-result>—</strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Ángulo θ(t)</span>
+
+                            <strong id="liveAngle"
+                                    data-result>—</strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Torque τ(t)</span>
+
+                            <strong id="liveTorque"
+                                    data-result>—</strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Desplazamiento x(t)</span>
+
+                            <strong id="liveDisplacement"
+                                    data-result>—</strong>
+
+                        </div>
+
+                    </div>
+
+                </article>
+
+
+                <!-- ======================================
+                     GRÁFICAS CIENTÍFICAS
+                ======================================= -->
+
+                <section class="scientific-section">
+
+                    <div class="section-heading">
+
+                        <div>
+
+                            <span class="eyebrow">
+                                ANÁLISIS NUMÉRICO
+                            </span>
+
+                            <h2>
+                                Resultados científicos
+                            </h2>
+
+                            <p>
+
+                                Comparación de modelos
+                                ideales y con pérdidas.
+
+                            </p>
+
+                        </div>
+
+                        <button type="button"
+                                id="exportAllCharts"
+                                class="btn btn-secondary">
+
+                            <i class="fa-solid fa-download"></i>
+
+                            Exportar gráficas
+
+                        </button>
+
+                    </div>
+
+
+                    <div class="charts-grid">
+
+
+                        <!-- Gráfica 1 -->
+
+                        <article class="panel chart-card">
+
+                            <div class="chart-heading">
+
+                                <span class="chart-number">01</span>
+
+                                <h3>Deflexión estática</h3>
+
+                                <button type="button"
+                                        class="icon-button"
+                                        data-export-chart="static"
+                                        aria-label="Exportar deflexión estática">
+
+                                    <i class="fa-solid fa-download"></i>
+
+                                </button>
+
+                            </div>
+
+                            <div class="chart-container">
+
+                                <canvas id="chartStatic"></canvas>
+
+                            </div>
+
+                            <p class="chart-description">
+
+                                Variación del ángulo de
+                                equilibrio en función de
+                                la corriente externa.
+
+                            </p>
+
+                        </article>
+
+
+                        <!-- Gráfica 2 -->
+
+                        <article class="panel chart-card">
+
+                            <div class="chart-heading">
+
+                                <span class="chart-number">02</span>
+
+                                <h3>Respuesta dinámica</h3>
+
+                                <button type="button"
+                                        class="icon-button"
+                                        data-export-chart="dynamic"
+                                        aria-label="Exportar respuesta dinámica">
+
+                                    <i class="fa-solid fa-download"></i>
+
+                                </button>
+
+                            </div>
+
+                            <div class="chart-container">
+
+                                <canvas id="chartDynamic"></canvas>
+
+                            </div>
+
+                            <p class="chart-description">
+
+                                Evolución temporal de la
+                                deflexión del catéter.
+
+                            </p>
+
+                        </article>
+
+
+                        <!-- Gráfica 3 -->
+
+                        <article class="panel chart-card">
+
+                            <div class="chart-heading">
+
+                                <span class="chart-number">03</span>
+
+                                <h3>Campo magnético</h3>
+
+                                <button type="button"
+                                        class="icon-button"
+                                        data-export-chart="field"
+                                        aria-label="Exportar campo magnético">
+
+                                    <i class="fa-solid fa-download"></i>
+
+                                </button>
+
+                            </div>
+
+                            <div class="chart-container">
+
+                                <canvas id="chartField"></canvas>
+
+                            </div>
+
+                            <p class="chart-description">
+
+                                Dependencia del campo de
+                                Helmholtz con la corriente.
+
+                            </p>
+
+                        </article>
+
+
+                        <!-- Gráfica 4 -->
+
+                        <article class="panel chart-card">
+
+                            <div class="chart-heading">
+
+                                <span class="chart-number">04</span>
+
+                                <h3>Torque magnético máximo</h3>
+
+                                <button type="button"
+                                        class="icon-button"
+                                        data-export-chart="torque"
+                                        aria-label="Exportar torque magnético">
+
+                                    <i class="fa-solid fa-download"></i>
+
+                                </button>
+
+                            </div>
+
+                            <div class="chart-container">
+
+                                <canvas id="chartTorque"></canvas>
+
+                            </div>
+
+                            <p class="chart-description">
+
+                                Capacidad máxima de actuación
+                                sobre la microbobina distal.
+
+                            </p>
+
+                        </article>
+
+
+                        <!-- Gráfica 5 -->
+
+                        <article class="panel chart-card">
+
+                            <div class="chart-heading">
+
+                                <span class="chart-number">05</span>
+
+                                <h3>Desplazamiento lateral</h3>
+
+                                <button type="button"
+                                        class="icon-button"
+                                        data-export-chart="displacement"
+                                        aria-label="Exportar desplazamiento">
+
+                                    <i class="fa-solid fa-download"></i>
+
+                                </button>
+
+                            </div>
+
+                            <div class="chart-container">
+
+                                <canvas id="chartDisplacement"></canvas>
+
+                            </div>
+
+                            <p class="chart-description">
+
+                                Movimiento transversal de
+                                la punta del catéter.
+
+                            </p>
+
+                        </article>
+
+
+                        <!-- Gráfica 6 -->
+
+                        <article class="panel chart-card">
+
+                            <div class="chart-heading">
+
+                                <span class="chart-number">06</span>
+
+                                <h3>Contacto vascular</h3>
+
+                                <button type="button"
+                                        class="icon-button"
+                                        data-export-chart="clearance"
+                                        aria-label="Exportar contacto vascular">
+
+                                    <i class="fa-solid fa-download"></i>
+
+                                </button>
+
+                            </div>
+
+                            <div class="chart-container">
+
+                                <canvas id="chartClearance"></canvas>
+
+                            </div>
+
+                            <p class="chart-description">
+
+                                Distancia libre respecto a
+                                las paredes del conducto.
+
+                            </p>
+
+                        </article>
+
+
+                        <!-- Gráfica 7 -->
+
+                        <article class="panel chart-card chart-wide">
+
+                            <div class="chart-heading">
+
+                                <span class="chart-number">07</span>
+
+                                <h3>Balance de torques</h3>
+
+                                <button type="button"
+                                        class="icon-button"
+                                        data-export-chart="torqueBalance"
+                                        aria-label="Exportar balance de torques">
+
+                                    <i class="fa-solid fa-download"></i>
+
+                                </button>
+
+                            </div>
+
+                            <div class="chart-container">
+
+                                <canvas id="chartTorqueBalance"></canvas>
+
+                            </div>
+
+                            <p class="chart-description">
+
+                                Evolución del torque magnético,
+                                reacción de las paredes y
+                                torque neto.
+
+                            </p>
+
+                        </article>
+
+                    </div>
+
+                </section>
+
+
+                <!-- ======================================
+                     RESULTADOS DETALLADOS
+                ======================================= -->
+
+                <article class="panel detailed-results">
+
+                    <div class="panel-heading">
+
+                        <div>
+
+                            <span class="eyebrow">
+                                MAGNITUDES FÍSICAS
+                            </span>
+
+                            <h2>Resultados detallados</h2>
+
+                        </div>
+
+                        <i class="fa-solid fa-table"></i>
+
+                    </div>
+
+
+                    <div class="results-table-wrapper">
+
+                        <table class="results-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>Magnitud</th>
+
+                                    <th>Símbolo</th>
+
+                                    <th>Resultado</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <tr>
+
+                                    <td>Campo magnético ideal</td>
+
+                                    <td>B₀</td>
+
+                                    <td id="resultIdealField"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Momento dipolar magnético</td>
+
+                                    <td>m</td>
+
+                                    <td id="resultMoment"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Torque magnético</td>
+
+                                    <td>τₘ</td>
+
+                                    <td id="resultTorque"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Torque elástico</td>
+
+                                    <td>τₑ</td>
+
+                                    <td id="resultElasticTorque"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Torque hidrodinámico</td>
+
+                                    <td>τf</td>
+
+                                    <td id="resultFluidTorque"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Torque de contacto</td>
+
+                                    <td>τp</td>
+
+                                    <td id="resultWallTorque"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Torque neto</td>
+
+                                    <td>Στ</td>
+
+                                    <td id="resultNetTorque"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Deflexión ideal DC</td>
+
+                                    <td>θ₀</td>
+
+                                    <td id="resultIdealAngle"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Rigidez angular</td>
+
+                                    <td>kθ</td>
+
+                                    <td id="resultStiffness"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Momento de inercia</td>
+
+                                    <td>J</td>
+
+                                    <td id="resultInertia"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Desplazamiento lateral</td>
+
+                                    <td>x</td>
+
+                                    <td id="resultDisplacement"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Constante de tiempo eléctrica</td>
+
+                                    <td>L/R</td>
+
+                                    <td id="resultElectricalTau"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Potencia nominal por bobina</td>
+
+                                    <td>P</td>
+
+                                    <td id="resultPower"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Potencia nominal del par</td>
+
+                                    <td>2P</td>
+
+                                    <td id="resultTotalPower"
+                                        data-result>—</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td>Voltaje resistivo requerido</td>
+
+                                    <td>IR</td>
+
+                                    <td id="resultRequiredVoltage"
+                                        data-result>—</td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </article>
+
+
+                <!-- ======================================
+                     ANÁLISIS DE NAVEGACIÓN
+                ======================================= -->
+
+                <article class="panel navigation-panel">
+
+                    <div class="panel-heading">
+
+                        <div>
+
+                            <span class="eyebrow">
+                                ANÁLISIS GEOMÉTRICO
+                            </span>
+
+                            <h2>Posición del catéter</h2>
+
+                        </div>
+
+                        <i class="fa-solid fa-code-branch"></i>
+
+                    </div>
+
+
+                    <div class="navigation-status"
+                         id="navigationIndicator"
+                         data-branch="unknown"
+                         data-reached="false">
+
+                        <i class="fa-solid fa-location-dot"></i>
+
+                        <strong id="resultNavigation"
+                                data-result>
+
+                            Sin resultados
+
+                        </strong>
+
+                    </div>
+
+
+                    <div class="navigation-grid">
+
+                        <div>
+
+                            <span>Geometría</span>
+
+                            <strong id="resultGeometry"
+                                    data-result>—</strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Alimentación</span>
+
+                            <strong id="resultCurrentMode"
+                                    data-result>—</strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Corriente umbral derecha</span>
+
+                            <strong id="resultCriticalRight"
+                                    data-result>—</strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Corriente umbral izquierda</span>
+
+                            <strong id="resultCriticalLeft"
+                                    data-result>—</strong>
+
+                        </div>
+
+                    </div>
+
+                    <p class="scientific-note">
+
+                        Los umbrales indican el ingreso
+                        geométrico estimado de la punta
+                        a una rama dentro del intervalo
+                        de corriente evaluado. No representan
+                        una navegación endovascular validada.
+
+                    </p>
+
+                </article>
+
+
+                <!-- ======================================
+                     EXPORTACIÓN DE DATOS
+                ======================================= -->
+
+                <article class="panel export-panel">
+
+                    <div class="panel-heading">
+
+                        <div>
+
+                            <span class="eyebrow">
+                                REPRODUCIBILIDAD
+                            </span>
+
+                            <h2>Exportación de resultados</h2>
+
+                            <p>
+
+                                Descarga los datos para
+                                analizarlos en Python,
+                                MATLAB, Origin o Excel.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="export-grid">
+
+                        <button type="button"
+                                class="export-button"
+                                id="exportCSV">
+
+                            <i class="fa-solid fa-file-csv"></i>
+
+                            <strong>Datos dinámicos</strong>
+
+                            <span>Archivo CSV</span>
+
+                        </button>
+
+                        <button type="button"
+                                class="export-button"
+                                id="exportStaticCSV">
+
+                            <i class="fa-solid fa-chart-line"></i>
+
+                            <strong>Datos estáticos</strong>
+
+                            <span>Archivo CSV</span>
+
+                        </button>
+
+                        <button type="button"
+                                class="export-button"
+                                id="exportPNG">
+
+                            <i class="fa-solid fa-image"></i>
+
+                            <strong>Imagen del phantom</strong>
+
+                            <span>Archivo PNG</span>
+
+                        </button>
+
+                        <button type="button"
+                                class="export-button"
+                                id="exportConfiguration">
+
+                            <i class="fa-solid fa-file-code"></i>
+
+                            <strong>Configuración</strong>
+
+                            <span>Archivo JSON</span>
+
+                        </button>
+
+                    </div>
+
+                </article>
+
+            </section>
+
+        </div>
+
+
+        <!-- ==============================================
+             FUNDAMENTO FÍSICO
+        =============================================== -->
+
+        <section class="theory-section panel">
+
+            <div class="panel-heading">
+
+                <div>
+
+                    <span class="eyebrow">
+                        FUNDAMENTO TEÓRICO
+                    </span>
+
+                    <h2>Modelo físico del simulador</h2>
+
+                    <p>
+
+                        Principios de electricidad,
+                        magnetismo y mecánica aplicados
+                        al control de un catéter flexible.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="theory-grid">
+
+
+                <!-- Campo de Helmholtz -->
+
+                <article class="equation-card">
+
+                    <div class="equation-icon">
+
+                        <i class="fa-solid fa-magnet"></i>
+
+                    </div>
+
+                    <h3>Campo de Helmholtz</h3>
+
+                    <div class="equation">
+
+                        B = μ₀(4/5)<sup>3/2</sup>
+                        NI/R
+
+                    </div>
+
+                    <p>
+
+                        Campo magnético en el centro de
+                        dos bobinas circulares idénticas
+                        separadas una distancia igual
+                        a su radio.
+
+                    </p>
+
+                </article>
+
+
+                <!-- Momento magnético -->
+
+                <article class="equation-card">
+
+                    <div class="equation-icon">
+
+                        <i class="fa-solid fa-ring"></i>
+
+                    </div>
+
+                    <h3>Momento dipolar</h3>
+
+                    <div class="equation">
+
+                        m = N<sub>m</sub>I<sub>m</sub>πr<sub>m</sub><sup>2</sup>
+
+                    </div>
+
+                    <p>
+
+                        Momento magnético generado por
+                        la corriente que circula en la
+                        microbobina distal.
+
+                    </p>
+
+                </article>
+
+
+                <!-- Torque -->
+
+                <article class="equation-card">
+
+                    <div class="equation-icon">
+
+                        <i class="fa-solid fa-arrows-rotate"></i>
+
+                    </div>
+
+                    <h3>Torque magnético</h3>
+
+                    <div class="equation">
+
+                        τ = mB sin(φ − θ)
+
+                    </div>
+
+                    <p>
+
+                        Interacción entre el momento
+                        dipolar y el campo magnético
+                        externo que tiende a orientar
+                        la punta del catéter.
+
+                    </p>
+
+                </article>
+
+
+                <!-- Rigidez -->
+
+                <article class="equation-card">
+
+                    <div class="equation-icon">
+
+                        <i class="fa-solid fa-ruler-combined"></i>
+
+                    </div>
+
+                    <h3>Rigidez angular</h3>
+
+                    <div class="equation">
+
+                        k<sub>θ</sub> ≈ EI/L
+
+                    </div>
+
+                    <p>
+
+                        Aproximación de la resistencia
+                        mecánica a la flexión del
+                        segmento flexible.
+
+                    </p>
+
+                </article>
+
+
+                <!-- Ecuación dinámica -->
+
+                <article class="equation-card">
+
+                    <div class="equation-icon">
+
+                        <i class="fa-solid fa-wave-square"></i>
+
+                    </div>
+
+                    <h3>Dinámica angular</h3>
+
+                    <div class="equation">
+
+                        Jθ̈ + cθ̇ + k<sub>θ</sub>θ
+                        = Στ<sub>ext</sub>
+
+                    </div>
+
+                    <p>
+
+                        Ecuación de movimiento que
+                        considera inercia, elasticidad,
+                        amortiguamiento y torques externos.
+
+                    </p>
+
+                </article>
+
+
+                <!-- Caudal -->
+
+                <article class="equation-card">
+
+                    <div class="equation-icon">
+
+                        <i class="fa-solid fa-droplet"></i>
+
+                    </div>
+
+                    <h3>Flujo hidráulico</h3>
+
+                    <div class="equation">
+
+                        Q = πD<sup>2</sup>v/4
+
+                    </div>
+
+                    <p>
+
+                        Caudal volumétrico calculado
+                        a partir del diámetro interno
+                        y la velocidad media del fluido.
+
+                    </p>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==============================================
+             INFORMACIÓN DEL PROYECTO
+        =============================================== -->
+
+        <section class="panel project-information">
+
+            <div class="panel-heading">
+
+                <div>
+
+                    <span class="eyebrow">
+                        PROYECTO DE INVESTIGACIÓN FORMATIVA
+                    </span>
+
+                    <h2>Acerca del proyecto</h2>
+
+                </div>
+
+            </div>
+
+            <p>
+
+                El proyecto Phantom Vascular estudia
+                la posibilidad de controlar la orientación
+                de un catéter mediante la interacción
+                entre un campo magnético externo y una
+                microbobina ubicada en su extremo distal.
+
+                El simulador permite analizar la influencia
+                de los parámetros electromagnéticos,
+                mecánicos e hidráulicos sobre la
+                deflexión del catéter.
+
+            </p>
+
+
+            <div class="project-specifications">
+
+                <div>
+
+                    <i class="fa-solid fa-magnet"></i>
+
+                    <strong>5 cm</strong>
+
+                    <span>Radio de referencia de bobinas</span>
+
+                </div>
+
+                <div>
+
+                    <i class="fa-solid fa-ring"></i>
+
+                    <strong>2000</strong>
+
+                    <span>Vueltas distales aproximadas</span>
+
+                </div>
+
+                <div>
+
+                    <i class="fa-solid fa-ruler"></i>
+
+                    <strong>3 m</strong>
+
+                    <span>Longitud del circuito hidráulico</span>
+
+                </div>
+
+                <div>
+
+                    <i class="fa-solid fa-circle"></i>
+
+                    <strong>10 mm</strong>
+
+                    <span>Diámetro vascular de referencia</span>
+
+                </div>
+
+            </div>
+
+
+            <div class="scientific-disclaimer">
+
+                <i class="fa-solid fa-circle-info"></i>
+
+                <div>
+
+                    <strong>Alcance científico</strong>
+
+                    <p>
+
+                        Este simulador tiene fines académicos.
+                        Emplea un modelo mecánico reducido
+                        de un grado de libertad, un campo
+                        magnético de referencia y una
+                        representación vascular bidimensional.
+
+                        Los parámetros no medidos se
+                        consideran supuestos computacionales.
+
+                        No constituye una herramienta clínica,
+                        una simulación CFD completa ni una
+                        validación experimental del
+                        direccionamiento endovascular.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ==================================================
+         PIE DE PÁGINA
+    =================================================== -->
+
+    <footer class="app-footer">
+
+        <div>
+
+            <strong>Phantom Vascular</strong>
+
+            <p>
+                Proyecto de Electricidad y Magnetismo
+            </p>
+
+            <p>
+                Facultad de Ciencias Físicas · UNMSM
+            </p>
+
+        </div>
+
+        <div class="footer-right">
+
+            <span>
+                Lima, Perú · 2026
+            </span>
+
+            <a href="https://github.com/Maria-zevallos/La-Phantom-Vascular-"
+               target="_blank"
+               rel="noopener noreferrer">
+
+                <i class="fa-brands fa-github"></i>
+
+                Código fuente
+
+            </a>
+
+        </div>
+
+    </footer>
+
+
+    <!-- ==================================================
+         GENERACIÓN AUTOMÁTICA DE CONTROLES
+
+         Los deslizadores se generan a partir de los
+         esquemas definidos en controls.js.
+
+         De esta manera, los rangos y unidades se
+         mantienen sincronizados con el modelo.
+    =================================================== -->
+
+    <script type="module">
+
+        import {
+
+            CONTROL_SCHEMA,
+
+            GEOMETRY_SCHEMA
+
+        } from "./js/controls.js";
+
+
+        const groups = {
+
+            geometryMain: [
+
+                "vesselDiameter"
+
+            ],
+
+            geometryBranch: [
+
+                "branchAngle",
+
+                "branchLength"
+
+            ],
+
+            electromagnetic: [
+
+                "coilCurrent",
+
+                "voltage",
+
+                "coilTurns",
+
+                "coilRadius",
+
+                "coilResistance",
+
+                "coilInductance",
+
+                "fieldEfficiency",
+
+                "fieldAngle"
+
+            ],
+
+            alternating: [
+
+                "frequency"
+
+            ],
+
+            microcoil: [
+
+                "microTurns",
+
+                "microCurrent",
+
+                "microRadius"
+
+            ],
+
+            mechanical: [
+
+                "catheterLength",
+
+                "outerDiameter",
+
+                "innerDiameter",
+
+                "youngModulus",
+
+                "stiffnessFactor",
+
+                "dampingRatio"
+
+            ],
+
+            hydraulic: [
+
+                "flowVelocity",
+
+                "fluidViscosity",
+
+                "fluidDensity"
+
+            ],
+
+            losses: [
+
+                "frictionCoefficient",
+
+                "temperature",
+
+                "wallStiffness",
+
+                "wallDamping"
+
+            ],
+
+            numerical: [
+
+                "duration",
+
+                "timeStep",
+
+                "initialAngle"
+
+            ]
+
+        };
+
+
+        function createSlider(key) {
+
+            const isGeometry =
+
+                Object.prototype.hasOwnProperty.call(
+
+                    GEOMETRY_SCHEMA,
+
+                    key
+
+                );
+
+            const schema = isGeometry
+
+                ? GEOMETRY_SCHEMA[key]
+
+                : CONTROL_SCHEMA[key];
+
+            if (!schema) return null;
+
+
+            const wrapper =
+
+                document.createElement("div");
+
+            wrapper.className = "slider-control";
+
+
+            const heading =
+
+                document.createElement("div");
+
+            heading.className = "slider-heading";
+
+
+            const label =
+
+                document.createElement("label");
+
+            label.htmlFor = `control-${key}`;
+
+            label.textContent = schema.label;
+
+
+            const value =
+
+                document.createElement("output");
+
+            value.className = "slider-value";
+
+            value.setAttribute(
+
+                "for",
+
+                `control-${key}`
+
+            );
+
+            value.textContent = "—";
+
+
+            const input =
+
+                document.createElement("input");
+
+            input.type = "range";
+
+            input.id = `control-${key}`;
+
+            input.min = schema.min;
+
+            input.max = schema.max;
+
+            input.step = schema.step;
+
+
+            if (isGeometry) {
+
+                input.dataset.geometry = key;
+
+                value.dataset.geometryValue = key;
+
+            } else {
+
+                input.dataset.param = key;
+
+                value.dataset.value = key;
+
+            }
+
+
+            heading.append(label, value);
+
+            wrapper.append(heading, input);
+
+            return wrapper;
+
+        }
+
+
+        for (const [group, keys] of
+
+            Object.entries(groups)) {
+
+            const container = document.querySelector(
+
+                `[data-controls="${group}"]`
+
+            );
+
+            if (!container) continue;
+
+            for (const key of keys) {
+
+                const slider = createSlider(key);
+
+                if (slider) {
+
+                    container.appendChild(slider);
+
+                }
+
+            }
+
+        }
+
+
+        // Importar el motor principal únicamente
+        // después de crear todos los controles.
+
+        try {
+
+            await import("./js/main.js");
+
+        } catch (error) {
+
+            console.error(error);
+
+            const status = document.getElementById(
+
+                "simulationStatus"
+
+            );
+
+            status.textContent =
+
+                "Error al cargar el simulador: " +
+
+                error.message;
+
+            status.dataset.status = "error";
+
+        }
+
+    </script>
+
+
+    <noscript>
+
+        <div class="noscript-warning">
+
+            Este simulador requiere JavaScript.
+            Actívalo en tu navegador para continuar.
+
+        </div>
+
+    </noscript>
+
+</body>
+
+</html>
