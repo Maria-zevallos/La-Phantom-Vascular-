@@ -5,7 +5,9 @@
  *
  * physics.js
  *
- * Modelo electromagnético, mecánico e hidrodinámico.
+ * Modelo electromagnético, mecánico e hidrodinámico
+ * para un phantom vascular bifurcado en Y.
+ *
  * Todas las magnitudes se expresan en unidades SI.
  */
 
@@ -63,11 +65,11 @@ export const DEFAULT_PARAMS = Object.freeze({
     catheterDensity: 1100,
     tipMass: 0.0001,
 
-    // Phantom vascular
+    // Phantom vascular exclusivamente bifurcado
 
     vesselDiameter: 0.01,
     vesselLength: 3.0,
-    bifurcation: false,
+    bifurcation: true,
     branchAngle: 30,
 
     // Fluido
@@ -464,6 +466,7 @@ export function reynoldsNumber(
 
 
 // Caudal volumétrico en m³/s.
+// Corresponde al conducto principal.
 
 export function volumetricFlow(params) {
 
@@ -489,6 +492,7 @@ export function dragCoefficient(reynolds) {
 
 // Torque restaurador por flujo axial.
 // Aproximación de orden reducido.
+// No representa una solución CFD de la bifurcación.
 
 export function fluidTorque(theta, params) {
 
@@ -567,7 +571,7 @@ export function frictionTorque(
 
 
 // ======================================================
-// 12. MODELO IDEAL
+// 12. MODELO IDEAL BIFURCADO
 // ======================================================
 
 export function idealParameters(params) {
@@ -575,6 +579,10 @@ export function idealParameters(params) {
     return {
 
         ...params,
+
+        // Mantener siempre la geometría bifurcada.
+
+        bifurcation: true,
 
         fieldEfficiency: 1,
 
@@ -822,3 +830,8 @@ export function calculateResults(params) {
     };
 
 }
+
+
+// ======================================================
+// FIN DEL MODELO FÍSICO
+// ======================================================
