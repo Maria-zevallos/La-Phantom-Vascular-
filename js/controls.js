@@ -5,32 +5,22 @@
  *
  * controls.js
  *
- * Gestión de parámetros físicos, controles
- * interactivos y configuración experimental.
+ * Gestión de parámetros físicos y controles interactivos.
+ * Geometría exclusivamente bifurcada en Y.
  */
 
-import {
-    DEFAULT_PARAMS
-} from "./physics.js";
-
-import {
-    GEOMETRY_DEFAULTS
-} from "./geometry.js";
-
-import {
-    SIMULATION_DEFAULTS
-} from "./simulation.js";
+import { DEFAULT_PARAMS } from "./physics.js";
+import { GEOMETRY_DEFAULTS } from "./geometry.js";
+import { SIMULATION_DEFAULTS } from "./simulation.js";
 
 
 // ======================================================
-// 1. DEFINICIÓN DE CONTROLES FÍSICOS
+// 1. CONTROLES FÍSICOS
 // ======================================================
 
 export const CONTROL_SCHEMA = Object.freeze({
 
-    // --------------------------------------------------
-    // SISTEMA ELECTROMAGNÉTICO
-    // --------------------------------------------------
+    // Sistema electromagnético
 
     coilCurrent: {
         label: "Corriente externa",
@@ -84,7 +74,7 @@ export const CONTROL_SCHEMA = Object.freeze({
 
     coilInductance: {
         label: "Inductancia",
-        min: 0,
+        min: 0.1,
         max: 100,
         step: 0.1,
         unit: "mH",
@@ -122,10 +112,7 @@ export const CONTROL_SCHEMA = Object.freeze({
         decimals: 0
     },
 
-
-    // --------------------------------------------------
-    // MICROBOBINA DISTAL
-    // --------------------------------------------------
+    // Microbobina distal
 
     microTurns: {
         label: "Vueltas de la microbobina",
@@ -157,10 +144,7 @@ export const CONTROL_SCHEMA = Object.freeze({
         decimals: 1
     },
 
-
-    // --------------------------------------------------
-    // PROPIEDADES MECÁNICAS DEL CATÉTER
-    // --------------------------------------------------
+    // Propiedades mecánicas
 
     catheterLength: {
         label: "Longitud flexible",
@@ -222,10 +206,7 @@ export const CONTROL_SCHEMA = Object.freeze({
         decimals: 2
     },
 
-
-    // --------------------------------------------------
-    // SISTEMA HIDRÁULICO
-    // --------------------------------------------------
+    // Sistema hidráulico
 
     vesselDiameter: {
         label: "Diámetro vascular",
@@ -267,10 +248,7 @@ export const CONTROL_SCHEMA = Object.freeze({
         decimals: 0
     },
 
-
-    // --------------------------------------------------
-    // PÉRDIDAS Y CONTACTO
-    // --------------------------------------------------
+    // Pérdidas y contacto
 
     frictionCoefficient: {
         label: "Coeficiente de fricción",
@@ -312,10 +290,7 @@ export const CONTROL_SCHEMA = Object.freeze({
         decimals: 1
     },
 
-
-    // --------------------------------------------------
-    // CONFIGURACIÓN NUMÉRICA
-    // --------------------------------------------------
+    // Configuración numérica
 
     duration: {
         label: "Tiempo de simulación",
@@ -351,7 +326,7 @@ export const CONTROL_SCHEMA = Object.freeze({
 
 
 // ======================================================
-// 2. CONTROLES GEOMÉTRICOS
+// 2. GEOMETRÍA BIFURCADA
 // ======================================================
 
 export const GEOMETRY_SCHEMA = Object.freeze({
@@ -387,33 +362,28 @@ export const PRESETS = Object.freeze({
 
     experimental: {
 
-        label: "Prototipo experimental",
+        label: "Parámetros experimentales en bifurcación",
 
         params: {
 
             coilCurrent: 3.6,
-
             voltage: 30,
-
             coilTurns: 60,
-
             coilRadius: 0.05,
-
             microTurns: 2000,
-
             vesselDiameter: 0.01,
-
             currentMode: "DC",
-
             fieldAngle: 90,
-
-            enableWallContact: true
+            enableWallContact: true,
+            bifurcation: true
 
         },
 
         geometry: {
 
-            bifurcation: false
+            bifurcation: true,
+            type: "bifurcation",
+            branchAngle: 30
 
         }
 
@@ -426,28 +396,23 @@ export const PRESETS = Object.freeze({
         params: {
 
             coilCurrent: 3.6,
-
             voltage: 30,
-
             coilTurns: 150,
-
             coilRadius: 0.05,
-
             microTurns: 2000,
-
             vesselDiameter: 0.01,
-
             currentMode: "DC",
-
             fieldAngle: 90,
-
-            enableWallContact: true
+            enableWallContact: true,
+            bifurcation: true
 
         },
 
         geometry: {
 
-            bifurcation: false
+            bifurcation: true,
+            type: "bifurcation",
+            branchAngle: 30
 
         }
 
@@ -455,33 +420,28 @@ export const PRESETS = Object.freeze({
 
     bifurcation: {
 
-        label: "Phantom bifurcado",
+        label: "Phantom bifurcado de 30°",
 
         params: {
 
             coilCurrent: 3.6,
-
             coilTurns: 150,
-
             coilRadius: 0.05,
-
             microTurns: 2000,
-
             vesselDiameter: 0.01,
-
             fieldAngle: 90,
-
             currentMode: "DC",
-
-            enableWallContact: true
+            enableWallContact: true,
+            bifurcation: true
 
         },
 
         geometry: {
 
             bifurcation: true,
-
-            branchAngle: 30
+            type: "bifurcation",
+            branchAngle: 30,
+            branchLength: 0.055
 
         }
 
@@ -494,24 +454,21 @@ export const PRESETS = Object.freeze({
         params: {
 
             coilCurrent: 3,
-
             coilTurns: 150,
-
             coilRadius: 0.05,
-
             microTurns: 2000,
-
             currentMode: "AC",
-
             frequency: 60,
-
-            enableWallContact: true
+            enableWallContact: true,
+            bifurcation: true
 
         },
 
         geometry: {
 
-            bifurcation: false
+            bifurcation: true,
+            type: "bifurcation",
+            branchAngle: 30
 
         }
 
@@ -521,25 +478,18 @@ export const PRESETS = Object.freeze({
 
 
 // ======================================================
-// 4. CONFIGURACIÓN DE CAPAS VISUALES
+// 4. CAPAS DE VISUALIZACIÓN
 // ======================================================
 
 export const DEFAULT_VISUAL_OPTIONS = Object.freeze({
 
     showGrid: true,
-
     showCoils: true,
-
     showField: true,
-
     showMoment: true,
-
     showTorque: true,
-
     showFlow: true,
-
     showScale: true,
-
     showContacts: true
 
 });
@@ -551,35 +501,20 @@ export const DEFAULT_VISUAL_OPTIONS = Object.freeze({
 
 function clamp(value, min, max) {
 
-    return Math.min(
-
-        max,
-
-        Math.max(min, value)
-
-    );
+    return Math.min(max, Math.max(min, value));
 
 }
 
 
 function formatValue(value, schema) {
 
-    if (!Number.isFinite(value)) {
+    if (!Number.isFinite(value)) return "—";
 
-        return "—";
-
-    }
-
-    const displayedValue =
-
-        value / schema.factor;
+    const displayedValue = value / schema.factor;
 
     return (
-
         displayedValue.toFixed(schema.decimals) +
-
         (schema.unit ? ` ${schema.unit}` : "")
-
     );
 
 }
@@ -587,11 +522,7 @@ function formatValue(value, schema) {
 
 function clone(value) {
 
-    return JSON.parse(
-
-        JSON.stringify(value)
-
-    );
+    return JSON.parse(JSON.stringify(value));
 
 }
 
@@ -609,10 +540,14 @@ export class PhantomControls {
         this.params = {
 
             ...DEFAULT_PARAMS,
-
             ...SIMULATION_DEFAULTS,
 
-            ...options.params
+            voltage: 30,
+            temperature: 25,
+
+            ...options.params,
+
+            bifurcation: true
 
         };
 
@@ -620,29 +555,34 @@ export class PhantomControls {
 
             ...GEOMETRY_DEFAULTS,
 
-            ...options.geometryOptions
+            branchAngle: 30,
+            branchLength: 0.055,
+
+            ...options.geometryOptions,
+
+            bifurcation: true,
+            type: "bifurcation"
 
         };
 
         this.visualOptions = {
 
             ...DEFAULT_VISUAL_OPTIONS,
-
             ...options.visualOptions
 
         };
 
+        this.enforceBifurcation();
+
         this.initialState = {
 
             params: clone(this.params),
-
             geometryOptions: clone(this.geometryOptions),
-
             visualOptions: clone(this.visualOptions)
 
         };
 
-        this.includeAC = false;
+        this.includeAC = this.params.currentMode === "AC";
 
         this.playbackSpeed = 1;
 
@@ -655,32 +595,16 @@ export class PhantomControls {
         this.callbacks = {
 
             onChange: options.onChange || null,
-
             onRun: options.onRun || null,
-
             onReset: options.onReset || null,
-
-            onVisualChange:
-
-                options.onVisualChange || null,
-
+            onVisualChange: options.onVisualChange || null,
             onPlay: options.onPlay || null,
-
             onPause: options.onPause || null,
-
             onSeek: options.onSeek || null,
-
             onExport: options.onExport || null,
-
             onZoom: options.onZoom || null,
-
-            onModelChange:
-
-                options.onModelChange || null,
-
-            onSpeedChange:
-
-                options.onSpeedChange || null
+            onModelChange: options.onModelChange || null,
+            onSpeedChange: options.onSpeedChange || null
 
         };
 
@@ -690,27 +614,93 @@ export class PhantomControls {
 
 
 // ======================================================
-// 7. REGISTRO DE EVENTOS
+// 7. GEOMETRÍA OBLIGATORIAMENTE BIFURCADA
+// ======================================================
+
+    enforceBifurcation() {
+
+        this.params.bifurcation = true;
+
+        this.geometryOptions.bifurcation = true;
+
+        this.geometryOptions.type = "bifurcation";
+
+        this.params.branchAngle =
+            this.geometryOptions.branchAngle;
+
+    }
+
+
+    setBifurcation() {
+
+        // Se conserva esta función por compatibilidad.
+        // No permite cambiar a una geometría recta.
+
+        this.enforceBifurcation();
+
+        this.syncGeometryMode();
+
+        this.notifyChange("bifurcation");
+
+    }
+
+
+    syncGeometryMode() {
+
+        this.enforceBifurcation();
+
+        // Eliminar cualquier selector antiguo.
+
+        const checkbox = this.find("#enableBifurcation");
+
+        if (checkbox) {
+
+            checkbox.checked = true;
+            checkbox.disabled = true;
+            checkbox.hidden = true;
+
+        }
+
+        for (const element of
+            this.findAll("[data-vessel-type]")) {
+
+            element.hidden = true;
+
+            element.setAttribute(
+                "aria-pressed",
+                String(
+                    element.dataset.vesselType === "bifurcation"
+                )
+            );
+
+        }
+
+        // Los controles de las ramas siempre son visibles.
+
+        for (const element of
+            this.findAll("[data-bifurcation-only]")) {
+
+            element.hidden = false;
+
+        }
+
+    }
+
+
+// ======================================================
+// 8. REGISTRO DE EVENTOS
 // ======================================================
 
     listen(element, event, callback) {
 
         if (!element) return;
 
-        element.addEventListener(
-
-            event,
-
-            callback
-
-        );
+        element.addEventListener(event, callback);
 
         this.listeners.push({
 
             element,
-
             event,
-
             callback
 
         });
@@ -728,9 +718,7 @@ export class PhantomControls {
     findAll(selector) {
 
         return Array.from(
-
             this.root.querySelectorAll(selector)
-
         );
 
     }
@@ -750,7 +738,7 @@ export class PhantomControls {
 
 
 // ======================================================
-// 8. INICIALIZACIÓN GENERAL
+// 9. INICIALIZACIÓN
 // ======================================================
 
     initialize() {
@@ -775,19 +763,16 @@ export class PhantomControls {
 
 
 // ======================================================
-// 9. CONTROLES FÍSICOS
+// 10. CONTROLES FÍSICOS
 // ======================================================
 
     bindPhysicalControls() {
 
         for (const [key, schema] of
-
             Object.entries(CONTROL_SCHEMA)) {
 
             const elements = this.findAll(
-
                 `[data-param="${key}"]`
-
             );
 
             for (const element of elements) {
@@ -795,84 +780,55 @@ export class PhantomControls {
                 if (element.type === "range") {
 
                     element.min = schema.min;
-
                     element.max = schema.max;
-
                     element.step = schema.step;
 
                 }
 
-                const event =
+                const event = element.type === "range"
+                    ? "input"
+                    : "change";
 
-                    element.type === "range"
+                this.listen(element, event, () => {
 
-                        ? "input"
+                    if (element.value === "") return;
 
-                        : "change";
+                    const raw = Number(element.value);
 
-                this.listen(
+                    if (!Number.isFinite(raw)) return;
 
-                    element,
+                    this.params[key] = clamp(
+                        raw,
+                        schema.min,
+                        schema.max
+                    ) * schema.factor;
 
-                    event,
+                    this.syncPhysicalControl(key);
 
-                    () => {
+                    this.notifyChange(key);
 
-                        if (element.value === "") return;
-
-                        const raw = Number(element.value);
-
-                        if (!Number.isFinite(raw)) return;
-
-                        const value = clamp(
-
-                            raw,
-
-                            schema.min,
-
-                            schema.max
-
-                        ) * schema.factor;
-
-                        this.params[key] = value;
-
-                        this.syncPhysicalControl(key);
-
-                        this.notifyChange(key);
-
-                    }
-
-                );
+                });
 
             }
 
         }
 
-        // Controles físicos booleanos.
+        // Parámetros booleanos.
 
         for (const element of
-
             this.findAll("[data-param-boolean]")) {
 
-            const key =
+            const key = element.dataset.paramBoolean;
 
-                element.dataset.paramBoolean;
+            this.listen(element, "change", () => {
 
-            this.listen(
+                this.params[key] = element.checked;
 
-                element,
+                this.enforceBifurcation();
 
-                "change",
+                this.notifyChange(key);
 
-                () => {
-
-                    this.params[key] = element.checked;
-
-                    this.notifyChange(key);
-
-                }
-
-            );
+            });
 
         }
 
@@ -880,197 +836,51 @@ export class PhantomControls {
 
 
 // ======================================================
-// 10. CONTROLES GEOMÉTRICOS
+// 11. CONTROLES GEOMÉTRICOS
 // ======================================================
 
     bindGeometryControls() {
 
         for (const [key, schema] of
-
             Object.entries(GEOMETRY_SCHEMA)) {
 
             const elements = this.findAll(
-
                 `[data-geometry="${key}"]`
-
             );
 
             for (const element of elements) {
 
                 element.min = schema.min;
-
                 element.max = schema.max;
-
                 element.step = schema.step;
 
-                this.listen(
+                this.listen(element, "input", () => {
 
-                    element,
+                    const raw = Number(element.value);
 
-                    "input",
+                    if (!Number.isFinite(raw)) return;
 
-                    () => {
+                    this.geometryOptions[key] = clamp(
+                        raw,
+                        schema.min,
+                        schema.max
+                    ) * schema.factor;
 
-                        const raw = Number(element.value);
+                    this.enforceBifurcation();
 
-                        if (!Number.isFinite(raw)) return;
+                    this.syncGeometryControl(key);
 
-                        this.geometryOptions[key] = clamp(
+                    this.notifyChange(key);
 
-                            raw,
-
-                            schema.min,
-
-                            schema.max
-
-                        ) * schema.factor;
-
-                        this.syncGeometryControl(key);
-
-                        this.notifyChange(key);
-
-                    }
-
-                );
+                });
 
             }
 
         }
 
-        const bifurcation = this.find(
-
-            "#enableBifurcation"
-
-        );
-
-        this.listen(
-
-            bifurcation,
-
-            "change",
-
-            () => {
-
-                this.setBifurcation(
-
-                    bifurcation.checked
-
-                );
-
-            }
-
-        );
-
-        for (const element of
-
-            this.findAll("[data-vessel-type]")) {
-
-            this.listen(
-
-                element,
-
-                "click",
-
-                () => {
-
-                    this.setBifurcation(
-
-                        element.dataset.vesselType ===
-
-                        "bifurcation"
-
-                    );
-
-                }
-
-            );
-
-        }
-
-    }
-
-
-// ======================================================
-// 11. ACTIVAR O DESACTIVAR BIFURCACIÓN
-// ======================================================
-
-    setBifurcation(enabled) {
-
-        const active = Boolean(enabled);
-
-        this.geometryOptions.bifurcation = active;
-
-        // Alias para facilitar la integración
-        // con las opciones geométricas.
-
-        this.geometryOptions.type = active
-
-            ? "bifurcation"
-
-            : "straight";
+        // No se registran eventos para geometría recta.
 
         this.syncGeometryMode();
-
-        this.notifyChange("bifurcation");
-
-    }
-
-
-    syncGeometryMode() {
-
-        const active = Boolean(
-
-            this.geometryOptions.bifurcation
-
-        );
-
-        const checkbox = this.find(
-
-            "#enableBifurcation"
-
-        );
-
-        if (checkbox) {
-
-            checkbox.checked = active;
-
-        }
-
-        for (const element of
-
-            this.findAll("[data-bifurcation-only]")) {
-
-            element.hidden = !active;
-
-        }
-
-        for (const element of
-
-            this.findAll("[data-vessel-type]")) {
-
-            const selected =
-
-                element.dataset.vesselType ===
-
-                (active ? "bifurcation" : "straight");
-
-            element.classList.toggle(
-
-                "active",
-
-                selected
-
-            );
-
-            element.setAttribute(
-
-                "aria-pressed",
-
-                String(selected)
-
-            );
-
-        }
 
     }
 
@@ -1082,34 +892,20 @@ export class PhantomControls {
     bindVisualControls() {
 
         for (const element of
-
             this.findAll("[data-visual]")) {
 
             const key = element.dataset.visual;
 
-            this.listen(
+            this.listen(element, "change", () => {
 
-                element,
+                this.visualOptions[key] = element.checked;
 
-                "change",
+                this.emit(
+                    "onVisualChange",
+                    { ...this.visualOptions }
+                );
 
-                () => {
-
-                    this.visualOptions[key] =
-
-                        element.checked;
-
-                    this.emit(
-
-                        "onVisualChange",
-
-                        { ...this.visualOptions }
-
-                    );
-
-                }
-
-            );
+            });
 
         }
 
@@ -1117,68 +913,45 @@ export class PhantomControls {
 
 
 // ======================================================
-// 13. MODOS DE CORRIENTE
+// 13. MODOS DE CORRIENTE DC Y AC
 // ======================================================
 
     bindModeControls() {
 
         const mode = this.find("#currentMode");
 
-        this.listen(
+        this.listen(mode, "change", () => {
 
-            mode,
+            this.setCurrentMode(mode.value);
 
-            "change",
-
-            () => {
-
-                this.setCurrentMode(mode.value);
-
-            }
-
-        );
+        });
 
         for (const element of
-
             this.findAll("[data-current-mode]")) {
 
-            this.listen(
+            this.listen(element, "click", () => {
 
-                element,
+                this.setCurrentMode(
+                    element.dataset.currentMode
+                );
 
-                "click",
-
-                () => {
-
-                    this.setCurrentMode(
-
-                        element.dataset.currentMode
-
-                    );
-
-                }
-
-            );
+            });
 
         }
 
         const compareAC = this.find("#compareAC");
 
-        this.listen(
+        this.listen(compareAC, "change", () => {
 
-            compareAC,
+            this.includeAC = compareAC.checked;
 
-            "change",
+            // Actualizar también los controles de frecuencia.
 
-            () => {
+            this.syncCurrentMode();
 
-                this.includeAC = compareAC.checked;
+            this.notifyChange("compareAC");
 
-                this.notifyChange("compareAC");
-
-            }
-
-        );
+        });
 
     }
 
@@ -1209,39 +982,25 @@ export class PhantomControls {
         }
 
         for (const element of
-
             this.findAll("[data-ac-only]")) {
 
             element.hidden = !(
-
                 mode === "AC" || this.includeAC
-
             );
 
         }
 
         for (const element of
-
             this.findAll("[data-current-mode]")) {
 
             const active =
-
                 element.dataset.currentMode === mode;
 
-            element.classList.toggle(
-
-                "active",
-
-                active
-
-            );
+            element.classList.toggle("active", active);
 
             element.setAttribute(
-
                 "aria-pressed",
-
                 String(active)
-
             );
 
         }
@@ -1286,46 +1045,28 @@ export class PhantomControls {
         };
 
         for (const [id, callback] of
-
             Object.entries(actions)) {
 
             this.listen(
-
                 this.find(`#${id}`),
-
                 "click",
-
                 callback
-
             );
 
         }
 
         for (const element of
-
             this.findAll("[data-export-chart]")) {
 
-            this.listen(
+            this.listen(element, "click", () => {
 
-                element,
+                this.emit(
+                    "onExport",
+                    "chart",
+                    element.dataset.exportChart
+                );
 
-                "click",
-
-                () => {
-
-                    this.emit(
-
-                        "onExport",
-
-                        "chart",
-
-                        element.dataset.exportChart
-
-                    );
-
-                }
-
-            );
+            });
 
         }
 
@@ -1340,41 +1081,20 @@ export class PhantomControls {
 
         const select = this.find("#presetSelect");
 
-        this.listen(
+        this.listen(select, "change", () => {
 
-            select,
+            this.applyPreset(select.value);
 
-            "change",
-
-            () => {
-
-                this.applyPreset(select.value);
-
-            }
-
-        );
+        });
 
         for (const element of
-
             this.findAll("[data-preset]")) {
 
-            this.listen(
+            this.listen(element, "click", () => {
 
-                element,
+                this.applyPreset(element.dataset.preset);
 
-                "click",
-
-                () => {
-
-                    this.applyPreset(
-
-                        element.dataset.preset
-
-                    );
-
-                }
-
-            );
+            });
 
         }
 
@@ -1390,30 +1110,32 @@ export class PhantomControls {
         this.params = {
 
             ...clone(this.initialState.params),
-
-            ...preset.params
+            ...preset.params,
+            bifurcation: true
 
         };
 
         this.geometryOptions = {
 
             ...clone(this.initialState.geometryOptions),
-
-            ...preset.geometry
+            ...preset.geometry,
+            bifurcation: true,
+            type: "bifurcation"
 
         };
 
-        this.geometryOptions.type =
-
-            this.geometryOptions.bifurcation
-
-                ? "bifurcation"
-
-                : "straight";
+        this.enforceBifurcation();
 
         this.includeAC =
-
             this.params.currentMode === "AC";
+
+        const select = this.find("#presetSelect");
+
+        if (select) {
+
+            select.value = name;
+
+        }
 
         this.syncAll();
 
@@ -1423,102 +1145,58 @@ export class PhantomControls {
 
 
 // ======================================================
-// 16. CONTROLES DE REPRODUCCIÓN
+// 16. REPRODUCCIÓN TEMPORAL
 // ======================================================
 
     bindPlayback() {
 
         const speed = this.find("#playbackSpeed");
 
-        this.listen(
+        this.listen(speed, "change", () => {
 
-            speed,
+            const value = Number(speed.value);
 
-            "change",
+            if (!Number.isFinite(value)) return;
 
-            () => {
+            this.playbackSpeed = clamp(value, 0.1, 4);
 
-                const value = Number(speed.value);
+            this.emit(
+                "onSpeedChange",
+                this.playbackSpeed
+            );
 
-                if (!Number.isFinite(value)) return;
-
-                this.playbackSpeed = clamp(
-
-                    value,
-
-                    0.1,
-
-                    4
-
-                );
-
-                this.emit(
-
-                    "onSpeedChange",
-
-                    this.playbackSpeed
-
-                );
-
-            }
-
-        );
+        });
 
         const timeline = this.find("#simulationTimeline");
 
-        this.listen(
+        this.listen(timeline, "input", () => {
 
-            timeline,
+            const value = Number(timeline.value);
 
-            "input",
+            if (!Number.isFinite(value)) return;
 
-            () => {
+            this.emit("onPause");
 
-                const value = Number(timeline.value);
+            this.emit("onSeek", value);
 
-                if (!Number.isFinite(value)) return;
-
-                this.emit("onPause");
-
-                this.emit("onSeek", value);
-
-            }
-
-        );
+        });
 
         const model = this.find("#displayModel");
 
-        this.listen(
+        this.listen(model, "change", () => {
 
-            model,
+            this.setModel(model.value);
 
-            "change",
-
-            () => {
-
-                this.setModel(model.value);
-
-            }
-
-        );
+        });
 
         for (const element of
-
             this.findAll("[data-model]")) {
 
-            this.listen(
+            this.listen(element, "click", () => {
 
-                element,
+                this.setModel(element.dataset.model);
 
-                "click",
-
-                () => {
-
-                    this.setModel(element.dataset.model);
-
-                }
-
-            );
+            });
 
         }
 
@@ -1544,7 +1222,6 @@ export class PhantomControls {
         }
 
         for (const element of
-
             this.findAll("[data-model]")) {
 
             const active = element.dataset.model === model;
@@ -1552,11 +1229,8 @@ export class PhantomControls {
             element.classList.toggle("active", active);
 
             element.setAttribute(
-
                 "aria-pressed",
-
                 String(active)
-
             );
 
         }
@@ -1567,7 +1241,7 @@ export class PhantomControls {
 
 
 // ======================================================
-// 17. SINCRONIZACIÓN DE PARÁMETROS
+// 17. SINCRONIZACIÓN DE CONTROLES
 // ======================================================
 
     syncPhysicalControl(key) {
@@ -1579,7 +1253,6 @@ export class PhantomControls {
         if (!schema || !Number.isFinite(value)) return;
 
         for (const element of
-
             this.findAll(`[data-param="${key}"]`)) {
 
             element.value = value / schema.factor;
@@ -1587,12 +1260,9 @@ export class PhantomControls {
         }
 
         for (const element of
-
             this.findAll(`[data-value="${key}"]`)) {
 
-            element.textContent =
-
-                formatValue(value, schema);
+            element.textContent = formatValue(value, schema);
 
         }
 
@@ -1608,7 +1278,6 @@ export class PhantomControls {
         if (!schema || !Number.isFinite(value)) return;
 
         for (const element of
-
             this.findAll(`[data-geometry="${key}"]`)) {
 
             element.value = value / schema.factor;
@@ -1616,12 +1285,9 @@ export class PhantomControls {
         }
 
         for (const element of
-
             this.findAll(`[data-geometry-value="${key}"]`)) {
 
-            element.textContent =
-
-                formatValue(value, schema);
+            element.textContent = formatValue(value, schema);
 
         }
 
@@ -1629,6 +1295,8 @@ export class PhantomControls {
 
 
     syncAll() {
+
+        this.enforceBifurcation();
 
         for (const key of Object.keys(CONTROL_SCHEMA)) {
 
@@ -1643,25 +1311,19 @@ export class PhantomControls {
         }
 
         for (const element of
-
             this.findAll("[data-param-boolean]")) {
 
             element.checked = Boolean(
-
                 this.params[element.dataset.paramBoolean]
-
             );
 
         }
 
         for (const element of
-
             this.findAll("[data-visual]")) {
 
             element.checked = Boolean(
-
                 this.visualOptions[element.dataset.visual]
-
             );
 
         }
@@ -1690,63 +1352,71 @@ export class PhantomControls {
 
 
 // ======================================================
-// 18. VALIDACIÓN DE PARÁMETROS
+// 18. VALIDACIÓN FÍSICA Y NUMÉRICA
 // ======================================================
 
     validate() {
 
         const p = this.params;
 
+        const g = this.geometryOptions;
+
         const errors = [];
 
         const warnings = [];
 
         if (
-
             !Number.isFinite(p.coilCurrent) ||
-
             p.coilCurrent < 0
-
         ) {
 
             errors.push(
-
                 "La corriente externa no es válida."
-
             );
 
         }
 
         if (
-
             !Number.isFinite(p.coilRadius) ||
-
             p.coilRadius <= 0
-
         ) {
 
             errors.push(
-
                 "El radio de las bobinas debe ser positivo."
-
             );
 
         }
 
         if (
-
-            p.innerDiameter < 0 ||
-
-            p.innerDiameter >= p.outerDiameter
-
+            !Number.isFinite(p.coilResistance) ||
+            p.coilResistance <= 0
         ) {
 
             errors.push(
+                "La resistencia debe ser positiva."
+            );
 
+        }
+
+        if (
+            !Number.isFinite(p.coilInductance) ||
+            p.coilInductance <= 0
+        ) {
+
+            errors.push(
+                "La inductancia debe ser positiva."
+            );
+
+        }
+
+        if (
+            p.innerDiameter < 0 ||
+            p.innerDiameter >= p.outerDiameter
+        ) {
+
+            errors.push(
                 "El diámetro interior debe ser menor " +
-
                 "que el diámetro exterior."
-
             );
 
         }
@@ -1754,9 +1424,7 @@ export class PhantomControls {
         if (p.outerDiameter >= p.vesselDiameter) {
 
             errors.push(
-
                 "El catéter debe ser menor que el lumen."
-
             );
 
         }
@@ -1764,25 +1432,66 @@ export class PhantomControls {
         if (p.youngModulus <= 0) {
 
             errors.push(
-
                 "El módulo de Young debe ser positivo."
+            );
 
+        }
+
+        if (p.catheterLength <= 0) {
+
+            errors.push(
+                "La longitud flexible debe ser positiva."
             );
 
         }
 
         if (
-
             p.currentMode === "AC" &&
-
             p.frequency <= 0
-
         ) {
 
             errors.push(
-
                 "La frecuencia debe ser positiva."
+            );
 
+        }
+
+        if (
+            !Number.isFinite(g.branchAngle) ||
+            g.branchAngle < 15 ||
+            g.branchAngle > 60
+        ) {
+
+            errors.push(
+                "El ángulo de bifurcación debe estar " +
+                "entre 15° y 60°."
+            );
+
+        }
+
+        if (
+            !Number.isFinite(g.branchLength) ||
+            g.branchLength <= 0
+        ) {
+
+            errors.push(
+                "La longitud de las ramas debe ser positiva."
+            );
+
+        }
+
+        if (p.fluidViscosity <= 0) {
+
+            errors.push(
+                "La viscosidad debe ser positiva."
+            );
+
+        }
+
+        if (p.timeStep <= 0 || p.duration <= 0) {
+
+            errors.push(
+                "Los parámetros temporales deben ser positivos."
             );
 
         }
@@ -1790,11 +1499,8 @@ export class PhantomControls {
         if (p.coilCurrent > 3.6) {
 
             warnings.push(
-
                 "Corriente superior al intervalo " +
-
                 "experimental de referencia."
-
             );
 
         }
@@ -1802,41 +1508,28 @@ export class PhantomControls {
         if (p.microCurrent > 0.05) {
 
             warnings.push(
-
-                "Verificar resistencia y calentamiento " +
-
+                "Verificar la resistencia y el calentamiento " +
                 "de la microbobina antes de aplicar " +
-
                 "esta corriente al prototipo."
-
             );
 
         }
 
         if (
-
             Number.isFinite(p.voltage) &&
-
             Number.isFinite(p.coilResistance) &&
-
             p.coilResistance > 0
-
         ) {
 
             const requiredVoltage =
-
                 p.coilCurrent * p.coilResistance;
 
             if (requiredVoltage > p.voltage + 0.1) {
 
                 warnings.push(
-
                     "El voltaje configurado podría ser " +
-
                     "insuficiente para alcanzar la " +
-
                     "corriente solicitada."
-
                 );
 
             }
@@ -1857,7 +1550,7 @@ export class PhantomControls {
 
 
 // ======================================================
-// 19. INFORMACIÓN ELÉCTRICA E HIDRÁULICA
+// 19. DIAGNÓSTICOS ELÉCTRICOS E HIDRÁULICOS
 // ======================================================
 
     calculateDiagnostics() {
@@ -1865,36 +1558,24 @@ export class PhantomControls {
         const p = this.params;
 
         const area = Math.PI *
-
             (p.vesselDiameter / 2) ** 2;
 
-        const flowRate =
-
-            area * p.flowVelocity;
+        const flowRate = area * p.flowVelocity;
 
         const reynolds =
-
             p.fluidDensity *
-
-            p.flowVelocity *
-
+            Math.abs(p.flowVelocity) *
             p.vesselDiameter /
-
             p.fluidViscosity;
 
-        // Potencia resistiva por bobina.
-        // En AC se interpreta I como valor pico.
+        // Potencia nominal de referencia.
+        // Para AC, la corriente indicada es la amplitud pico.
 
-        const rmsCurrent =
-
-            p.currentMode === "AC"
-
-                ? p.coilCurrent / Math.sqrt(2)
-
-                : p.coilCurrent;
+        const rmsCurrent = p.currentMode === "AC"
+            ? p.coilCurrent / Math.sqrt(2)
+            : p.coilCurrent;
 
         const powerPerCoil =
-
             rmsCurrent ** 2 * p.coilResistance;
 
         return {
@@ -1904,17 +1585,16 @@ export class PhantomControls {
             flowRate,
 
             flowRateLitersPerMinute:
-
                 flowRate * 60000,
 
             reynolds,
 
             powerPerCoil,
 
-            totalCoilPower: 2 * powerPerCoil,
+            totalCoilPower:
+                2 * powerPerCoil,
 
             requiredResistiveVoltage:
-
                 p.coilCurrent * p.coilResistance
 
         };
@@ -1928,20 +1608,17 @@ export class PhantomControls {
 
     notifyChange(key = null) {
 
+        this.enforceBifurcation();
+
         const validation = this.validate();
 
         this.showValidation(validation);
 
         this.emit(
-
             "onChange",
-
             this.getState(),
-
             key,
-
             validation
-
         );
 
     }
@@ -1949,11 +1626,7 @@ export class PhantomControls {
 
     showValidation(validation) {
 
-        const container = this.find(
-
-            "#validationMessages"
-
-        );
+        const container = this.find("#validationMessages");
 
         if (!container) return;
 
@@ -1984,9 +1657,7 @@ export class PhantomControls {
         }
 
         container.hidden =
-
             validation.errors.length === 0 &&
-
             validation.warnings.length === 0;
 
     }
@@ -2000,6 +1671,8 @@ export class PhantomControls {
 
         if (this.busy) return;
 
+        this.enforceBifurcation();
+
         const validation = this.validate();
 
         this.showValidation(validation);
@@ -2007,11 +1680,8 @@ export class PhantomControls {
         if (!validation.valid) {
 
             this.setStatus(
-
                 "Revisa los parámetros físicos.",
-
                 "error"
-
             );
 
             return;
@@ -2021,17 +1691,11 @@ export class PhantomControls {
         this.setBusy(true);
 
         this.setStatus(
-
-            "Calculando resultados...",
-
+            "Calculando phantom bifurcado...",
             "loading"
-
         );
 
         try {
-
-            // Permitir que el navegador actualice
-            // el estado visual antes del cálculo.
 
             await new Promise(resolve => {
 
@@ -2040,19 +1704,13 @@ export class PhantomControls {
             });
 
             await this.emit(
-
                 "onRun",
-
                 this.getState()
-
             );
 
             this.setStatus(
-
-                "Simulación completada.",
-
+                "Simulación bifurcada completada.",
                 "success"
-
             );
 
         } catch (error) {
@@ -2060,11 +1718,8 @@ export class PhantomControls {
             console.error(error);
 
             this.setStatus(
-
                 error.message || "Error de simulación.",
-
                 "error"
-
             );
 
         } finally {
@@ -2091,11 +1746,8 @@ export class PhantomControls {
             button.disabled = this.busy;
 
             button.setAttribute(
-
                 "aria-busy",
-
                 String(this.busy)
-
             );
 
         }
@@ -2125,25 +1777,19 @@ export class PhantomControls {
 
 
 // ======================================================
-// 23. ACTUALIZACIÓN DE LA LÍNEA TEMPORAL
+// 23. LÍNEA TEMPORAL
 // ======================================================
 
     updateTimeline(time, duration = null) {
 
-        const timeline = this.find(
-
-            "#simulationTimeline"
-
-        );
+        const timeline = this.find("#simulationTimeline");
 
         if (timeline) {
 
             if (duration !== null) {
 
                 timeline.min = 0;
-
                 timeline.max = duration;
-
                 timeline.step = 0.001;
 
             }
@@ -2157,7 +1803,6 @@ export class PhantomControls {
         if (display) {
 
             display.textContent =
-
                 `${time.toFixed(3)} s`;
 
         }
@@ -2172,24 +1817,23 @@ export class PhantomControls {
     reset() {
 
         this.params = clone(
-
             this.initialState.params
-
         );
 
         this.geometryOptions = clone(
-
             this.initialState.geometryOptions
-
         );
 
         this.visualOptions = clone(
-
             this.initialState.visualOptions
-
         );
 
-        this.includeAC = false;
+        // Restaurar sin abandonar la bifurcación.
+
+        this.enforceBifurcation();
+
+        this.includeAC =
+            this.params.currentMode === "AC";
 
         this.playbackSpeed = 1;
 
@@ -2208,11 +1852,8 @@ export class PhantomControls {
         this.setModel("real");
 
         this.emit(
-
             "onVisualChange",
-
             { ...this.visualOptions }
-
         );
 
         this.emit("onSpeedChange", 1);
@@ -2222,11 +1863,8 @@ export class PhantomControls {
         this.notifyChange("reset");
 
         this.setStatus(
-
-            "Parámetros restaurados.",
-
+            "Parámetros de bifurcación restaurados.",
             "info"
-
         );
 
     }
@@ -2238,20 +1876,23 @@ export class PhantomControls {
 
     getState() {
 
+        this.enforceBifurcation();
+
         return {
 
-            params: { ...this.params },
+            params: {
+                ...this.params,
+                bifurcation: true
+            },
 
             geometryOptions: {
-
-                ...this.geometryOptions
-
+                ...this.geometryOptions,
+                bifurcation: true,
+                type: "bifurcation"
             },
 
             visualOptions: {
-
                 ...this.visualOptions
-
             },
 
             includeAC: this.includeAC,
@@ -2268,7 +1909,7 @@ export class PhantomControls {
 
 
 // ======================================================
-// 26. MODIFICAR PARÁMETROS EXTERNAMENTE
+// 26. MODIFICACIÓN EXTERNA DE PARÁMETROS
 // ======================================================
 
     setParameters(params = {}) {
@@ -2276,10 +1917,19 @@ export class PhantomControls {
         this.params = {
 
             ...this.params,
-
-            ...params
+            ...params,
+            bifurcation: true
 
         };
+
+        if (Number.isFinite(params.branchAngle)) {
+
+            this.geometryOptions.branchAngle =
+                params.branchAngle;
+
+        }
+
+        this.enforceBifurcation();
 
         this.syncAll();
 
@@ -2293,10 +1943,13 @@ export class PhantomControls {
         this.geometryOptions = {
 
             ...this.geometryOptions,
-
-            ...options
+            ...options,
+            bifurcation: true,
+            type: "bifurcation"
 
         };
+
+        this.enforceBifurcation();
 
         this.syncAll();
 
@@ -2306,7 +1959,7 @@ export class PhantomControls {
 
 
 // ======================================================
-// 27. EXPORTAR CONFIGURACIÓN JSON
+// 27. EXPORTACIÓN JSON
 // ======================================================
 
     exportConfiguration() {
@@ -2316,6 +1969,8 @@ export class PhantomControls {
             project: "Phantom Vascular - UNMSM",
 
             version: "1.0",
+
+            geometry: "Bifurcación vascular en Y",
 
             date: new Date().toISOString(),
 
@@ -2328,9 +1983,7 @@ export class PhantomControls {
             [JSON.stringify(configuration, null, 4)],
 
             {
-
                 type: "application/json"
-
             }
 
         );
@@ -2341,7 +1994,8 @@ export class PhantomControls {
 
         link.href = url;
 
-        link.download = "phantom_configuration.json";
+        link.download =
+            "phantom_bifurcado_configuration.json";
 
         document.body.appendChild(link);
 
@@ -2369,11 +2023,8 @@ export class PhantomControls {
         for (const item of this.listeners) {
 
             item.element.removeEventListener(
-
                 item.event,
-
                 item.callback
-
             );
 
         }
@@ -2386,7 +2037,7 @@ export class PhantomControls {
 
 
 // ======================================================
-// 29. FUNCIÓN DE INICIALIZACIÓN
+// 29. INICIALIZACIÓN DEL CONTROLADOR
 // ======================================================
 
 export function createControls(options = {}) {
@@ -2394,3 +2045,8 @@ export function createControls(options = {}) {
     return new PhantomControls(options);
 
 }
+
+
+// ======================================================
+// FIN DE CONTROLS.JS
+// ======================================================
