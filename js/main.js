@@ -8,6 +8,8 @@
  *
  * Integración del simulador electromagnético,
  * mecánico, hidráulico y vascular.
+ *
+ * Geometría exclusivamente bifurcada en Y.
  */
 
 import {
@@ -52,9 +54,11 @@ const APP_CONFIG = Object.freeze({
 
     name: "Phantom Vascular",
 
-    version: "1.0.0",
+    version: "1.1.0",
 
     institution: "UNMSM",
+
+    geometry: "bifurcation",
 
     autoRun: true,
 
@@ -214,7 +218,11 @@ function normalizeState(state) {
 
     const geometryOptions = {
 
-        ...state.geometryOptions
+        ...state.geometryOptions,
+
+        bifurcation: true,
+
+        type: "bifurcation"
 
     };
 
@@ -222,52 +230,57 @@ function normalizeState(state) {
 
         ...DEFAULT_PARAMS,
 
-        ...state.params
+        ...state.params,
+
+        bifurcation: true
 
     };
 
-    // El módulo geometry.js utiliza estos parámetros
-    // físicos para seleccionar la geometría vascular.
-
-    params.bifurcation = Boolean(
-
-        geometryOptions.bifurcation
-
-    );
+    // Geometría vascular permanentemente bifurcada.
 
     params.branchAngle = Number(
 
         geometryOptions.branchAngle ??
-
         params.branchAngle ??
-
         30
 
     );
 
-    // La temperatura del control es absoluta,
-    // mientras physics.js utiliza el incremento térmico.
+    geometryOptions.branchAngle = params.branchAngle;
+
+    // Conversión de grados a radianes.
+    // Los controles trabajan en grados.
+    // El integrador numérico trabaja en radianes.
+
+    const initialAngleDegrees = Number(
+
+        params.initialAngle ?? 0
+
+    );
+
+    params.initialAngle = radians(
+
+        Number.isFinite(initialAngleDegrees)
+            ? initialAngleDegrees
+            : 0
+
+    );
+
+    // Incremento térmico respecto a la temperatura ambiente.
 
     if (Number.isFinite(params.temperature)) {
 
         params.temperatureRise =
 
             params.temperature -
-
             APP_CONFIG.ambientTemperature;
 
     }
 
-    // La corriente se controla directamente.
-    // El voltaje sirve como referencia eléctrica.
+    // Corriente como parámetro independiente.
+    // El voltaje se utiliza como referencia eléctrica.
 
     params.supplyMode = "current";
-
-    geometryOptions.type = params.bifurcation
-
-        ? "bifurcation"
-
-        : "straight";
 
     return {
 
@@ -281,13 +294,13 @@ function normalizeState(state) {
 
         },
 
-        includeAC:
+        includeAC: Boolean(
 
             state.includeAC ||
-
             params.currentMode === "AC" ||
+            state.model === "ac"
 
-            state.model === "ac",
+        ),
 
         playbackSpeed:
 
@@ -339,19 +352,33 @@ function getActiveParameters() {
 
     if (dynamic?.params) {
 
-        return { ...dynamic.params };
+        return {
+
+            ...dynamic.params,
+
+            bifurcation: true
+
+        };
 
     }
 
     if (!app.result) {
 
-        return { ...DEFAULT_PARAMS };
+        return {
+
+            ...DEFAULT_PARAMS,
+
+            bifurcation: true
+
+        };
 
     }
 
     const params = {
 
-        ...app.result.params
+        ...app.result.params,
+
+        bifurcation: true
 
     };
 
@@ -360,6 +387,8 @@ function getActiveParameters() {
         return {
 
             ...idealParameters(params),
+
+            bifurcation: true,
 
             currentMode: "DC",
 
@@ -373,12 +402,12 @@ function getActiveParameters() {
 
         ...params,
 
+        bifurcation: true,
+
         currentMode:
 
             app.activeModel === "ac"
-
                 ? "AC"
-
                 : "DC"
 
     };
@@ -395,6 +424,12 @@ function getFlowRegime(reynolds) {
     if (!Number.isFinite(reynolds)) {
 
         return "Indeterminado";
+
+    }
+
+    if (reynolds === 0) {
+
+        return "Sin flujo";
 
     }
 
@@ -424,13 +459,9 @@ function updateDiagnostics(diagnostics) {
         "resultFlowRate",
 
         formatUnit(
-
             diagnostics.flowRateLitersPerMinute,
-
             "L/min",
-
             3
-
         )
 
     );
@@ -440,11 +471,8 @@ function updateDiagnostics(diagnostics) {
         "resultReynolds",
 
         formatNumber(
-
             diagnostics.reynolds,
-
             1
-
         )
 
     );
@@ -462,13 +490,9 @@ function updateDiagnostics(diagnostics) {
         "resultPower",
 
         formatUnit(
-
             diagnostics.powerPerCoil,
-
             "W",
-
             3
-
         )
 
     );
@@ -478,13 +502,9 @@ function updateDiagnostics(diagnostics) {
         "resultTotalPower",
 
         formatUnit(
-
             diagnostics.totalCoilPower,
-
             "W",
-
             3
-
         )
 
     );
@@ -494,13 +514,9 @@ function updateDiagnostics(diagnostics) {
         "resultRequiredVoltage",
 
         formatUnit(
-
             diagnostics.requiredResistiveVoltage,
-
             "V",
-
             2
-
         )
 
     );
@@ -509,7 +525,7 @@ function updateDiagnostics(diagnostics) {
 
 
 // ======================================================
-// 8. RESULTADOS GENERALES
+// 8. RESULTADOS FÍSICOS GENERALES
 // ======================================================
 
 function updateResults(result) {
@@ -522,7 +538,11 @@ function updateResults(result) {
 
         "resultField",
 
-        formatUnit(r.field * 1000, "mT", 4)
+        formatUnit(
+            r.field * 1000,
+            "mT",
+            4
+        )
 
     );
 
@@ -530,7 +550,11 @@ function updateResults(result) {
 
         "resultIdealField",
 
-        formatUnit(r.idealField * 1000, "mT", 4)
+        formatUnit(
+            r.idealField * 1000,
+            "mT",
+            4
+        )
 
     );
 
@@ -539,7 +563,6 @@ function updateResults(result) {
         "resultMoment",
 
         formatScientific(r.magneticMoment) +
-
         " A·m²"
 
     );
@@ -549,13 +572,9 @@ function updateResults(result) {
         "resultTorque",
 
         formatUnit(
-
             r.magneticTorque * 1e6,
-
             "µN·m",
-
             5
-
         )
 
     );
@@ -565,13 +584,9 @@ function updateResults(result) {
         "resultMaximumTorque",
 
         formatUnit(
-
             r.maximumTorque * 1e6,
-
             "µN·m",
-
             5
-
         )
 
     );
@@ -581,13 +596,9 @@ function updateResults(result) {
         "resultElasticTorque",
 
         formatUnit(
-
             r.elasticTorque * 1e6,
-
             "µN·m",
-
             5
-
         )
 
     );
@@ -597,13 +608,9 @@ function updateResults(result) {
         "resultFluidTorque",
 
         formatUnit(
-
             r.fluidTorque * 1e6,
-
             "µN·m",
-
             5
-
         )
 
     );
@@ -613,13 +620,9 @@ function updateResults(result) {
         "resultWallTorque",
 
         formatUnit(
-
             r.wallTorque * 1e6,
-
             "µN·m",
-
             5
-
         )
 
     );
@@ -629,13 +632,9 @@ function updateResults(result) {
         "resultNetTorque",
 
         formatUnit(
-
             r.netTorque * 1e6,
-
             "µN·m",
-
             5
-
         )
 
     );
@@ -644,7 +643,11 @@ function updateResults(result) {
 
         "resultAngle",
 
-        formatUnit(r.thetaDegrees, "°", 4)
+        formatUnit(
+            r.thetaDegrees,
+            "°",
+            4
+        )
 
     );
 
@@ -652,7 +655,11 @@ function updateResults(result) {
 
         "resultIdealAngle",
 
-        formatUnit(r.idealThetaDegrees, "°", 4)
+        formatUnit(
+            r.idealThetaDegrees,
+            "°",
+            4
+        )
 
     );
 
@@ -661,7 +668,6 @@ function updateResults(result) {
         "resultStiffness",
 
         formatScientific(r.stiffness) +
-
         " N·m/rad"
 
     );
@@ -671,7 +677,6 @@ function updateResults(result) {
         "resultInertia",
 
         formatScientific(r.inertia) +
-
         " kg·m²"
 
     );
@@ -680,7 +685,11 @@ function updateResults(result) {
 
         "resultCurrent",
 
-        formatUnit(r.current, "A", 3)
+        formatUnit(
+            r.current,
+            "A",
+            3
+        )
 
     );
 
@@ -689,26 +698,20 @@ function updateResults(result) {
         "resultElectricalTau",
 
         formatUnit(
-
             r.electricalTau * 1000,
-
             "ms",
-
             3
-
         )
 
     );
+
+    // Geometría única del simulador.
 
     setText(
 
         "resultGeometry",
 
-        result.params.bifurcation
-
-            ? "Bifurcación en Y"
-
-            : "Conducto recto"
+        "Bifurcación vascular en Y"
 
     );
 
@@ -717,9 +720,7 @@ function updateResults(result) {
         "resultCurrentMode",
 
         result.params.currentMode === "AC"
-
             ? "Corriente alterna"
-
             : "Corriente continua"
 
     );
@@ -733,13 +734,9 @@ function updateResults(result) {
             "resultDisplacement",
 
             formatUnit(
-
                 geometry.catheter.tip.x * 1000,
-
                 "mm",
-
                 4
-
             )
 
         );
@@ -760,7 +757,7 @@ function updateResults(result) {
 
 
 // ======================================================
-// 9. INFORMACIÓN DE BIFURCACIÓN
+// 9. INFORMACIÓN DE NAVEGACIÓN VASCULAR
 // ======================================================
 
 function updateNavigation(geometry) {
@@ -806,20 +803,20 @@ function updateCriticalCurrents(result) {
 
         if (Number.isFinite(value)) {
 
-            return formatUnit(value, "A", 3);
+            return formatUnit(
+                value,
+                "A",
+                3
+            );
 
         }
 
         if (Number.isFinite(value?.current)) {
 
             return formatUnit(
-
                 value.current,
-
                 "A",
-
                 3
-
             );
 
         }
@@ -832,15 +829,9 @@ function updateCriticalCurrents(result) {
 
         "resultCriticalRight",
 
-        result.params.bifurcation
-
-            ? formatCritical(
-
-                result.criticalCurrentRight
-
-            )
-
-            : "No aplica"
+        formatCritical(
+            result.criticalCurrentRight
+        )
 
     );
 
@@ -848,15 +839,9 @@ function updateCriticalCurrents(result) {
 
         "resultCriticalLeft",
 
-        result.params.bifurcation
-
-            ? formatCritical(
-
-                result.criticalCurrentLeft
-
-            )
-
-            : "No aplica"
+        formatCritical(
+            result.criticalCurrentLeft
+        )
 
     );
 
@@ -869,13 +854,19 @@ function updateCriticalCurrents(result) {
 
 function updateFrame(frame) {
 
-    if (!frame || !app.result) return;
+    if (!frame || !app.result || !app.lastState) {
+
+        return;
+
+    }
 
     const params = getActiveParameters();
 
     const current = frame.current;
 
     const theta = frame.theta;
+
+    // Campo magnético instantáneo.
 
     const field = helmholtzField(
 
@@ -887,6 +878,8 @@ function updateFrame(frame) {
 
     ) * params.fieldEfficiency;
 
+    // Momento magnético distal.
+
     const moment = magneticMoment(
 
         params.microTurns,
@@ -896,6 +889,8 @@ function updateFrame(frame) {
         params.microRadius
 
     );
+
+    // Torque magnético instantáneo.
 
     const torque = magneticTorque(
 
@@ -908,6 +903,8 @@ function updateFrame(frame) {
         theta
 
     );
+
+    // Reconstrucción de la geometría bifurcada.
 
     const geometry = buildGeometry(
 
@@ -923,7 +920,11 @@ function updateFrame(frame) {
 
         "liveTime",
 
-        formatUnit(frame.time, "s", 3)
+        formatUnit(
+            frame.time,
+            "s",
+            3
+        )
 
     );
 
@@ -931,7 +932,11 @@ function updateFrame(frame) {
 
         "liveAngle",
 
-        formatUnit(degrees(theta), "°", 4)
+        formatUnit(
+            degrees(theta),
+            "°",
+            4
+        )
 
     );
 
@@ -939,7 +944,11 @@ function updateFrame(frame) {
 
         "liveCurrent",
 
-        formatUnit(current, "A", 4)
+        formatUnit(
+            current,
+            "A",
+            4
+        )
 
     );
 
@@ -947,7 +956,11 @@ function updateFrame(frame) {
 
         "liveField",
 
-        formatUnit(field * 1000, "mT", 4)
+        formatUnit(
+            field * 1000,
+            "mT",
+            4
+        )
 
     );
 
@@ -955,7 +968,11 @@ function updateFrame(frame) {
 
         "liveTorque",
 
-        formatUnit(torque * 1e6, "µN·m", 5)
+        formatUnit(
+            torque * 1e6,
+            "µN·m",
+            5
+        )
 
     );
 
@@ -997,12 +1014,12 @@ function updateFrame(frame) {
 
 
 // ======================================================
-// 11. CAMBIAR MODELO DE VISUALIZACIÓN
+// 11. MODELOS DE VISUALIZACIÓN
 // ======================================================
 
 function loadActiveModel() {
 
-    if (!app.result) return;
+    if (!app.result || !app.lastState) return;
 
     const dynamic = getActiveDynamic();
 
@@ -1010,9 +1027,8 @@ function loadActiveModel() {
 
         setStatus(
 
-            "Activa la comparación AC y ejecuta " +
-
-            "nuevamente la simulación.",
+            "Ejecuta nuevamente la simulación " +
+            "para generar la respuesta AC.",
 
             "warning"
 
@@ -1087,12 +1103,13 @@ function changeModel(model) {
 
     ) {
 
+        app.visualization.pause();
+
         setDirty(true);
 
         setStatus(
 
             "Ejecuta la simulación para generar " +
-
             "la respuesta AC.",
 
             "warning"
@@ -1121,6 +1138,16 @@ function validateResults(result) {
         throw new Error(
 
             "No se generaron resultados físicos."
+
+        );
+
+    }
+
+    if (!result.params?.bifurcation) {
+
+        throw new Error(
+
+            "La geometría debe ser bifurcada."
 
         );
 
@@ -1208,7 +1235,7 @@ function validateResults(result) {
 
 
 // ======================================================
-// 13. EJECUCIÓN PRINCIPAL
+// 13. EJECUCIÓN PRINCIPAL DEL SIMULADOR
 // ======================================================
 
 async function executeSimulation(rawState) {
@@ -1221,7 +1248,7 @@ async function executeSimulation(rawState) {
 
     setStatus(
 
-        "Resolviendo ecuaciones físicas...",
+        "Resolviendo el modelo vascular bifurcado...",
 
         "loading"
 
@@ -1232,6 +1259,8 @@ async function executeSimulation(rawState) {
     try {
 
         const state = normalizeState(rawState);
+
+        // Ejecutar el modelo electromagnético y mecánico.
 
         const result = runSimulation(
 
@@ -1269,7 +1298,11 @@ async function executeSimulation(rawState) {
 
         }
 
+        // Actualizar las siete gráficas científicas.
+
         app.charts.updateAll(result);
+
+        // Actualizar las capas de visualización.
 
         app.visualization.setOptions(
 
@@ -1277,13 +1310,18 @@ async function executeSimulation(rawState) {
 
         );
 
+        // Actualizar resultados físicos generales.
+
+        updateResults(result);
+
+        // Cargar el modelo dinámico seleccionado.
+        // setModel emite el evento onModelChange.
+
         app.controls.setModel(
 
             app.activeModel
 
         );
-
-        updateResults(result);
 
         setDirty(false);
 
@@ -1295,13 +1333,17 @@ async function executeSimulation(rawState) {
 
             "calculationTime",
 
-            formatUnit(elapsed, "ms", 1)
+            formatUnit(
+                elapsed,
+                "ms",
+                1
+            )
 
         );
 
         setStatus(
 
-            "Simulación completada correctamente.",
+            "Simulación vascular bifurcada completada.",
 
             "success"
 
@@ -1386,9 +1428,8 @@ function handleParameterChange(
 
     }
 
-    // Vista preliminar geométrica.
-    // Los resultados dinámicos se recalculan
-    // al presionar Ejecutar simulación.
+    // Vista preliminar de la geometría.
+    // El cálculo dinámico se realiza al ejecutar.
 
     const geometryKeys = [
 
@@ -1404,19 +1445,25 @@ function handleParameterChange(
 
         "outerDiameter",
 
+        "initialAngle",
+
         "geometry",
 
         "preset",
 
-        "reset"
+        "reset",
+
+        "external"
 
     ];
 
     if (geometryKeys.includes(key)) {
 
+        // initialAngle ya está convertido a radianes.
+
         app.visualization.setScene(
 
-            radians(state.params.initialAngle || 0),
+            state.params.initialAngle || 0,
 
             state.params,
 
@@ -1427,6 +1474,14 @@ function handleParameterChange(
         );
 
     }
+
+    setText(
+
+        "resultGeometry",
+
+        "Bifurcación vascular en Y"
+
+    );
 
     setStatus(
 
@@ -1463,7 +1518,7 @@ function playSimulation() {
 
     setStatus(
 
-        "Reproduciendo simulación.",
+        "Reproduciendo simulación vascular.",
 
         "info"
 
@@ -1474,7 +1529,7 @@ function playSimulation() {
 
 function pauseSimulation() {
 
-    app.visualization.pause();
+    app.visualization?.pause();
 
     setStatus(
 
@@ -1533,6 +1588,16 @@ function handleZoom(action) {
 
 function handleExport(type, chartName = null) {
 
+    // La configuración puede exportarse sin ejecutar.
+
+    if (type === "configuration") {
+
+        app.controls.exportConfiguration();
+
+        return;
+
+    }
+
     if (!app.result || app.dirty) {
 
         setStatus(
@@ -1547,15 +1612,9 @@ function handleExport(type, chartName = null) {
 
     }
 
-    const geometry = app.result.params.bifurcation
-
-        ? "bifurcado"
-
-        : "recto";
-
     const prefix =
 
-        `phantom_${geometry}_${app.activeModel}`;
+        `phantom_bifurcado_${app.activeModel}`;
 
     switch (type) {
 
@@ -1583,7 +1642,7 @@ function handleExport(type, chartName = null) {
 
                 staticToCSV(app.result.staticCurve),
 
-                `phantom_${geometry}_estatica.csv`
+                "phantom_bifurcado_estatica.csv"
 
             );
 
@@ -1609,17 +1668,9 @@ function handleExport(type, chartName = null) {
 
                 chartName,
 
-                `phantom_${chartName}.png`
+                `phantom_bifurcado_${chartName}.png`
 
             );
-
-            break;
-
-        }
-
-        case "configuration": {
-
-            app.controls.exportConfiguration();
 
             break;
 
@@ -1648,7 +1699,7 @@ function bindAdditionalButtons() {
 
         ?.addEventListener("click", () => {
 
-            app.controls.exportConfiguration();
+            handleExport("configuration");
 
         });
 
@@ -1674,7 +1725,13 @@ function bindAdditionalButtons() {
 
                 Object.keys(app.charts.charts)) {
 
-                app.charts.exportPNG(name);
+                app.charts.exportPNG(
+
+                    name,
+
+                    `phantom_bifurcado_${name}.png`
+
+                );
 
             }
 
@@ -1737,6 +1794,8 @@ function resetSimulation() {
 
     app.result = null;
 
+    app.lastState = null;
+
     app.activeModel = "real";
 
     setDirty(true);
@@ -1749,9 +1808,51 @@ function resetSimulation() {
 
     }
 
+    const indicator = getElement(
+
+        "navigationIndicator"
+
+    );
+
+    if (indicator) {
+
+        indicator.dataset.branch = "unknown";
+
+        indicator.dataset.reached = "false";
+
+    }
+
+    setText(
+
+        "resultGeometry",
+
+        "Bifurcación vascular en Y"
+
+    );
+
+    setText(
+
+        "activeModelLabel",
+
+        "Modelo con pérdidas DC"
+
+    );
+
+    setText(
+
+        "calculationTime",
+
+        "—"
+
+    );
+
+    app.controls.updateTimeline(0);
+
     setStatus(
 
-        "Configuración restaurada. Ejecuta nuevamente.",
+        "Configuración bifurcada restaurada. " +
+
+        "Ejecuta nuevamente la simulación.",
 
         "info"
 
@@ -1771,7 +1872,7 @@ function initializeApp() {
     try {
 
         // ----------------------------------------------
-        // VISUALIZACIÓN
+        // VISUALIZACIÓN VASCULAR
         // ----------------------------------------------
 
         app.visualization = createVisualization(
@@ -1782,16 +1883,14 @@ function initializeApp() {
 
         app.visualization.onFrame = updateFrame;
 
-
         // ----------------------------------------------
-        // GRÁFICAS
+        // GRÁFICAS CIENTÍFICAS
         // ----------------------------------------------
 
         app.charts = createCharts();
 
-
         // ----------------------------------------------
-        // CONTROLES
+        // PARÁMETROS INICIALES
         // ----------------------------------------------
 
         app.controls = createControls({
@@ -1799,6 +1898,8 @@ function initializeApp() {
             params: {
 
                 ...DEFAULT_PARAMS,
+
+                // Bobinas externas.
 
                 coilCurrent: 3.6,
 
@@ -1808,31 +1909,59 @@ function initializeApp() {
 
                 voltage: 30,
 
+                // Microbobina distal.
+
                 microTurns: 2000,
 
                 microCurrent: 0.05,
 
+                // Phantom vascular.
+
                 vesselDiameter: 0.01,
 
+                vesselLength: 3.0,
+
+                bifurcation: true,
+
+                branchAngle: 30,
+
+                // Sistema hidráulico.
+
                 flowVelocity: 0.15,
+
+                // Condiciones térmicas.
 
                 temperature: 25,
 
                 temperatureRise: 0,
 
+                // Alimentación.
+
                 currentMode: "DC",
 
-                enableWallContact: true
+                // Condiciones mecánicas.
+
+                enableWallContact: true,
+
+                initialAngle: 0
 
             },
+
+            // Geometría exclusivamente bifurcada.
 
             geometryOptions: {
 
-                bifurcation: false,
+                bifurcation: true,
 
-                branchAngle: 30
+                type: "bifurcation",
+
+                branchAngle: 30,
+
+                branchLength: 0.055
 
             },
+
+            // Eventos principales.
 
             onChange: handleParameterChange,
 
@@ -1874,9 +2003,8 @@ function initializeApp() {
 
         });
 
-
         // ----------------------------------------------
-        // ESCENA INICIAL
+        // ESCENA BIFURCADA INICIAL
         // ----------------------------------------------
 
         const initialState = normalizeState(
@@ -1887,11 +2015,7 @@ function initializeApp() {
 
         app.visualization.setScene(
 
-            radians(
-
-                initialState.params.initialAngle || 0
-
-            ),
+            initialState.params.initialAngle || 0,
 
             initialState.params,
 
@@ -1904,6 +2028,14 @@ function initializeApp() {
         updateDiagnostics(
 
             initialState.diagnostics
+
+        );
+
+        setText(
+
+            "resultGeometry",
+
+            "Bifurcación vascular en Y"
 
         );
 
@@ -1921,7 +2053,7 @@ function initializeApp() {
 
         setStatus(
 
-            "Simulador inicializado.",
+            "Simulador vascular bifurcado inicializado.",
 
             "success"
 
@@ -1934,6 +2066,14 @@ function initializeApp() {
             APP_CONFIG.version
 
         );
+
+        console.info(
+
+            "Geometría activa: bifurcación vascular en Y"
+
+        );
+
+        // Ejecutar automáticamente al cargar.
 
         if (APP_CONFIG.autoRun) {
 
@@ -1999,6 +2139,12 @@ window.phantomApp = {
 
     },
 
+    getGeometry() {
+
+        return "bifurcation";
+
+    },
+
     run() {
 
         return app.controls?.run();
@@ -2038,7 +2184,9 @@ if (document.readyState === "loading") {
 
         initializeApp,
 
-        { once: true }
+        {
+            once: true
+        }
 
     );
 
@@ -2048,6 +2196,7 @@ if (document.readyState === "loading") {
 
 }
 
+
 window.addEventListener(
 
     "beforeunload",
@@ -2055,3 +2204,8 @@ window.addEventListener(
     destroyApp
 
 );
+
+
+// ======================================================
+// FIN DE MAIN.JS
+// ======================================================
